@@ -285,7 +285,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: #000;
 }
 .overlay-title { margin: 0 0 40px; font-size: 64px; letter-spacing: 0.2em; color: #c99; }
-#ending .overlay-title { color: #cdb9c6; }
+/* エンドロール：画面の下から上へ流れ、上に消えきったら「タイトルへ」を出す */
+#credits {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 40px;
+  line-height: 2.4;
+  letter-spacing: 0.2em;
+  color: #cdb9c6;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+#credits.roll { animation: credits-roll linear forwards; }
+@keyframes credits-roll {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-720px - 100%)); }
+}
 #gameover .menu button { width: 460px; }
 
 /* ---- タイトル ---- */

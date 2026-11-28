@@ -132,11 +132,23 @@ const Game = (() => {
     Script.run([{ go: state.room }]);
   }
 
-  // エンディングの最後（イベントの { end: true }）
+  // エンディングの最後（イベントの { end: true }）：エンドロールを流してから「タイトルへ」を出す
+  const CREDITS_SPEED = 80; // 1 秒に進むピクセル数
   function ending() {
     Save.clear();
     Sound.stopAll();
+    const credits = $("credits");
+    const menu = $("ending-menu");
+    credits.textContent = (SCENES.credits || []).join("\n");
+    menu.hidden = true;
     $("ending").hidden = false;
+    // 画面の高さ＋文字の高さ分を、一定の速さで流す
+    const seconds = (H + credits.offsetHeight) / CREDITS_SPEED;
+    credits.style.animationDuration = `${seconds}s`;
+    credits.classList.remove("roll");
+    void credits.offsetWidth; // アニメーションを最初からやり直すため
+    credits.classList.add("roll");
+    credits.onanimationend = () => { menu.hidden = false; };
     return new Promise(() => {}); // 「タイトルへ」を押すまで先へ進まない
   }
 

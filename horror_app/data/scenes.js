@@ -57,6 +57,9 @@ window.SCENES = {
   startBattery: 25,
   start: "prologue",
 
+  // エンドロールに流す文字（1 つが 1 行。"" で空き行）
+  credits: ["制作　Junichirow"],
+
   rooms: {
     // ================ 1階 ================
     entrance: {
