@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>初恋</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 1280×720 の画面。画面サイズに合わせて style.css と main.js で拡大縮小する -->
+  <div id="stage">
+    <!-- 揺れる演出（shake）はこの中だけにかける -->
+    <div id="world">
+      <img id="bg" alt="">
+      <div id="spots"></div>
+      <canvas id="light" width="1280" height="720"></canvas>
+      <div id="exits"></div>
+      <img id="scene" alt="" hidden>
+      <img id="yui" alt="" hidden>
+    </div>
+
+    <div id="roomname"></div>
+    <div id="items"></div>
+    <div id="item-info" hidden>
+      <div class="item-info-name" id="item-info-name"></div>
+      <div class="item-info-text" id="item-info-text"></div>
+      <div class="item-info-hint">ほかのアイテムを選ぶと、組み合わせられる。</div>
+      <div class="item-info-buttons">
+        <button type="button" id="item-use" hidden>使う</button>
+        <button type="button" id="item-close">閉じる</button>
+      </div>
+    </div>
+
+    <div id="textbox" hidden>
+      <div id="speaker" hidden></div>
+      <p id="text"></p>
+      <span id="next" hidden>▼</span>
+    </div>
+    <div id="choices" hidden></div>
+    <div id="timer" hidden></div>
+
+    <div id="fade"></div>
+
+    <div id="title">
+      <img id="title-bg" alt="">
+      <h1>初恋</h1>
+      <div class="menu">
+        <button type="button" id="btn-start">スタート</button>
+        <button type="button" id="btn-continue">つづきから</button>
+      </div>
+      <ul class="caution">
+        <li>大きな音が出ます</li>
+        <li>生きることへの辛さを扱う描写があります</li>
+        <li>暴力的な場面があります</li>
+      </ul>
+      <p class="title-note">画面をなぞる・マウスを動かすと、懐中電灯で照らせます</p>
+    </div>
+
+    <div id="hud">
+      <div id="battery" hidden>
+        <span>電池</span>
+        <div class="bar"><i id="battery-bar"></i></div>
+      </div>
+      <button type="button" id="sound-btn">音：オン</button>
+    </div>
+  </div>
+  <p id="rotate-hint">スマホは横向きにすると大きく表示されます</p>
+
+  <!-- データ（文章や配置はここを直す） -->
+  <script src="data/assets.js"></script>
+  <script src="data/items.js"></script>
+  <script src="data/scenes.js"></script>
+  <!-- プログラム -->
+  <script src="js/sound.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/light.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
