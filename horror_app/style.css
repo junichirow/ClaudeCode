@@ -286,7 +286,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .overlay-title { margin: 0 0 40px; font-size: 64px; letter-spacing: 0.2em; color: #c99; }
 #ending .overlay-title { color: #cdb9c6; }
-.overlay-note { margin: -20px 0 40px; font-size: 26px; color: #999; }
 #gameover .menu button { width: 460px; }
 
 /* ---- タイトル ---- */
