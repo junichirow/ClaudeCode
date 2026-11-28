@@ -19,8 +19,11 @@ const Save = (() => {
   function read() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      // 保存した部屋がデータから消えていたら使わない
-      if (s && s.room && SCENES.rooms[s.room]) return s;
+      // 形がおかしいデータや、保存した部屋がデータから消えていたものは使わない
+      if (s && typeof s.room === "string" && Object.hasOwn(SCENES.rooms, s.room)
+        && Array.isArray(s.items) && s.items.every((i) => typeof i === "string")
+        && s.flags && typeof s.flags === "object" && !Array.isArray(s.flags)
+        && typeof s.battery === "number" && Number.isFinite(s.battery)) return s;
     } catch (e) { /* 壊れたデータは無視 */ }
     return null;
   }

@@ -91,6 +91,8 @@ cd todo2_app && python -m unittest -v     # テスト
 - `js/script.js` がイベントを 1 行ずつ実行（入れ子可。`abort()` で世代番号を進めて途中のイベントを止める）。目印 `yui_gone` の間は `who: "唯"` の行を自動で飛ばす
 - 後半の危険（隠れる・息を殺す・30 秒探索・ゲームオーバー）は `js/danger.js`。ゲームオーバーは部屋に入ったときの状態（`Game.checkpoint`）に戻す
 - セーブは localStorage（`kokuhaku-save-v1`）。部屋に入ったときとイベントが終わるたびに書く
+  - 読むときは形（`room`・`items`・`flags`・`battery`）を確かめ、おかしければ使わない。localStorage が使えない環境でも止まらないよう、読み書きは try で囲む
+- `vercel.json` で CSP（`script-src 'self'` など。画像は仮の画像のため `data:` も許可）とセキュリティヘッダーを付けている。インラインの `<script>` や `style=` を HTML に書かない（JS から `el.style` を変えるのは可）。外部のサイトから読み込むものを足すときは CSP も直す
 
 ## todo_app の構成
 

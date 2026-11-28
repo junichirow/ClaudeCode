@@ -2,11 +2,15 @@
 const Sound = (() => {
   const MUTE_KEY = "kokuhaku-muted";
   const OLD_MUTE_KEY = "hatsukoi-muted"; // タイトルが「初恋」だったころの設定
-  if (localStorage.getItem(MUTE_KEY) === null && localStorage.getItem(OLD_MUTE_KEY) !== null) {
-    localStorage.setItem(MUTE_KEY, localStorage.getItem(OLD_MUTE_KEY));
-  }
-  localStorage.removeItem(OLD_MUTE_KEY);
-  let muted = localStorage.getItem(MUTE_KEY) === "1";
+  let muted = false;
+  // 保存できない環境（ブラウザの設定で止めている など）でも、ゲームは止めずに動かす
+  try {
+    if (localStorage.getItem(MUTE_KEY) === null && localStorage.getItem(OLD_MUTE_KEY) !== null) {
+      localStorage.setItem(MUTE_KEY, localStorage.getItem(OLD_MUTE_KEY));
+    }
+    localStorage.removeItem(OLD_MUTE_KEY);
+    muted = localStorage.getItem(MUTE_KEY) === "1";
+  } catch (e) { /* 何もしない */ }
   let ctx = null;
   let master = null;
   let noiseBuf = null;
@@ -122,7 +126,7 @@ const Sound = (() => {
 
   function setMuted(m) {
     muted = m;
-    localStorage.setItem(MUTE_KEY, m ? "1" : "0");
+    try { localStorage.setItem(MUTE_KEY, m ? "1" : "0"); } catch (e) { /* 保存できない環境では何もしない */ }
     if (master) master.gain.value = m ? 0 : 0.9;
     for (const a of Object.values(els)) a.muted = m;
   }
