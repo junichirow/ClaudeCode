@@ -1,6 +1,16 @@
 // ブラウザ（localStorage）への保存
 const Save = (() => {
-  const KEY = "hatsukoi-save-v1";
+  const KEY = "kokuhaku-save-v1";
+  const OLD_KEY = "hatsukoi-save-v1"; // タイトルが「初恋」だったころのセーブ
+
+  // 前の名前で保存したセーブがあれば、新しい名前へ移す
+  try {
+    const old = localStorage.getItem(OLD_KEY);
+    if (old !== null) {
+      if (localStorage.getItem(KEY) === null) localStorage.setItem(KEY, old);
+      localStorage.removeItem(OLD_KEY);
+    }
+  } catch (e) { /* 保存できない環境では何もしない */ }
 
   function write(state) {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 保存できない環境では何もしない */ }

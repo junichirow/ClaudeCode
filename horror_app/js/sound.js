@@ -1,6 +1,11 @@
 // 音の再生。assets/sounds/ にファイルがあればそれを鳴らし、無ければ Web Audio で合成した仮の音を鳴らす
 const Sound = (() => {
-  const MUTE_KEY = "hatsukoi-muted";
+  const MUTE_KEY = "kokuhaku-muted";
+  const OLD_MUTE_KEY = "hatsukoi-muted"; // タイトルが「初恋」だったころの設定
+  if (localStorage.getItem(MUTE_KEY) === null && localStorage.getItem(OLD_MUTE_KEY) !== null) {
+    localStorage.setItem(MUTE_KEY, localStorage.getItem(OLD_MUTE_KEY));
+  }
+  localStorage.removeItem(OLD_MUTE_KEY);
   let muted = localStorage.getItem(MUTE_KEY) === "1";
   let ctx = null;
   let master = null;

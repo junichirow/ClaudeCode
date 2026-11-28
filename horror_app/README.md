@@ -1,4 +1,4 @@
-# 初恋（静止画面の謎解きホラー）
+# 告白（静止画面の謎解きホラー）
 
 HTML・CSS・JavaScript だけで動くブラウザゲームです。サーバーやデータベースは使いません。
 スマホ（タップ）とパソコン（クリック）の両方で遊べます。
@@ -138,7 +138,7 @@ HTML・CSS・JavaScript だけで動くブラウザゲームです。サーバ�
 4. 記録（コミット）する
    ```bash
    git add horror_app
-   git commit -m "初恋の素材を差し替える"
+   git commit -m "告白の素材を差し替える"
    ```
 5. GitHub へ送る（プッシュ）
    ```bash
@@ -156,7 +156,7 @@ HTML・CSS・JavaScript だけで動くブラウザゲームです。サーバ�
 2. 右上の「Add New…」→「Project」を選ぶ
 3. 「Import Git Repository」の一覧から `ClaudeCode` の「Import」を押す
 4. 設定画面で次のようにする
-   - **Project Name**：好きな名前（例 `hatsukoi`。これが公開アドレスの一部になります）
+   - **Project Name**：好きな名前（例 `kokuhaku`。これが公開アドレスの一部になります）
    - **Framework Preset**：`Other`
    - **Root Directory**：「Edit」を押して `horror_app` を選ぶ
    - **Build and Output Settings**：何も変えない（ビルドは不要です）

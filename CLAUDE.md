@@ -12,7 +12,7 @@ Python の小さな学習・実験用リポジトリ。アプリごとにサブ�
 - `todo2_app/` — 家族で共有するタスクリスト（Flask + Supabase、Vercel で公開。PWA でホーム画面に追加できる）。詳細は `todo2_app/README.md`
 - `game_app/` — HTML/CSS/JS（Canvas）だけのシューティングゲーム。ビルド不要
 - `game2_app/` — 同じく Canvas だけの横スクロールアクション（クマがパンチ・ジャンプ・レーザーで戦う全 4 ステージ。1 面は森でシロクマ、2 面は竹林でパンダ、3 面は水中（重力が弱くジャンプがゆるやか）でサメ、4 面は 1 面を難しくした夕暮れの森でパワーアップしたシロクマがボス）。PC はキーボード、スマホは画面下のボタンで操作
-- `horror_app/` — 静止画面の謎解きホラー「初恋」（HTML/CSS/JS だけ、ビルド不要。Vercel の静的サイトとして公開、Root Directory `horror_app`）。遊び方・素材の差し替え・公開手順は `horror_app/README.md`
+- `horror_app/` — 静止画面の謎解きホラー「告白」（HTML/CSS/JS だけ、ビルド不要。Vercel の静的サイトとして公開、Root Directory `horror_app`）。遊び方・素材の差し替え・公開手順は `horror_app/README.md`
 - 2つのゲームは `.github/workflows/pages.yml` で `main` へのプッシュ時に GitHub Pages へ公開（`game_app` がサイトのトップ、`game2_app` が `/game2/`）
   - 公開アドレス：https://junichirow.github.io/ClaudeCode/ （シューティング）、https://junichirow.github.io/ClaudeCode/game2/ （クマクマ大冒険）
 
@@ -90,7 +90,7 @@ cd todo2_app && python -m unittest -v     # テスト
 - 素材は `assets/images/`・`assets/sounds/` に置けば使われ、無ければ `js/assets.js` が canvas で仮の画像を描き、`js/sound.js` が Web Audio で仮の音を合成する。仮の画像のときだけ調べる場所に点線の枠と名前が出る
 - `js/script.js` がイベントを 1 行ずつ実行（入れ子可。`abort()` で世代番号を進めて途中のイベントを止める）。目印 `yui_gone` の間は `who: "唯"` の行を自動で飛ばす
 - 後半の危険（隠れる・息を殺す・30 秒探索・ゲームオーバー）は `js/danger.js`。ゲームオーバーは部屋に入ったときの状態（`Game.checkpoint`）に戻す
-- セーブは localStorage（`hatsukoi-save-v1`）。部屋に入ったときとイベントが終わるたびに書く
+- セーブは localStorage（`kokuhaku-save-v1`）。部屋に入ったときとイベントが終わるたびに書く
 
 ## todo_app の構成
 
