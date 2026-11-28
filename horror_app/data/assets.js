@@ -7,7 +7,7 @@
 // ・左側の名前（title や entrance）は、scenes.js から呼ぶための名前なので変えないでください。
 //
 // 画像の大きさの目安
-//   背景・場面：1280×720（16:9）
+//   背景・場面：1280×720（16:9）の JPEG（PNG より軽く、スマホでも早く開ける）
 //   唯の立ち絵（yui_ で始まるもの）：480×720 くらいの縦長。背景を透明にした PNG
 //   アイテム（item_ で始まるもの）：128×128 の正方形
 // ============================================================
@@ -15,27 +15,27 @@
 window.ASSET_LIST = {
   images: {
     // ---- タイトル・物語の場面 ----
-    title:        { file: "title.png",        label: "タイトル画面" },
-    convenience:  { file: "convenience.png",  label: "深夜のコンビニ" },
-    gate:         { file: "gate.png",         label: "夜の西小学校（校門）" },
-    hospital:     { file: "hospital.png",     label: "病院の天井" },
-    gameover:     { file: "gameover.png",     label: "扉のすき間から包丁の刃先" },
+    title:        { file: "title.jpg",        label: "タイトル画面" },
+    convenience:  { file: "convenience.jpg",  label: "深夜のコンビニ" },
+    gate:         { file: "gate.jpg",         label: "夜の西小学校（校門）" },
+    hospital:     { file: "hospital.jpg",     label: "病院の天井" },
+    gameover:     { file: "gameover.jpg",     label: "扉のすき間から包丁の刃先" },
 
     // ---- 1階 ----
-    entrance:     { file: "entrance.png",     label: "昇降口" },
-    hall1:        { file: "hall1.png",        label: "1階廊下" },
-    toilet:       { file: "toilet.png",       label: "女子トイレ（一番奥）" },
-    toilet_open:  { file: "toilet_open.png",  label: "女子トイレ（個室が開いている）" },
-    staffroom:    { file: "staffroom.png",    label: "職員室" },
-    infirmary:    { file: "infirmary.png",    label: "保健室" },
-    kitchen:      { file: "kitchen.png",      label: "家庭科室" },
+    entrance:     { file: "entrance.jpg",     label: "昇降口" },
+    hall1:        { file: "hall1.jpg",        label: "1階廊下" },
+    toilet:       { file: "toilet.jpg",       label: "女子トイレ（一番奥）" },
+    toilet_open:  { file: "toilet_open.jpg",  label: "女子トイレ（個室が開いている）" },
+    staffroom:    { file: "staffroom.jpg",    label: "職員室" },
+    infirmary:    { file: "infirmary.jpg",    label: "保健室" },
+    kitchen:      { file: "kitchen.jpg",      label: "家庭科室" },
 
     // ---- 2階 ----
-    stairs:       { file: "stairs.png",       label: "階段" },
-    hall2:        { file: "hall2.png",        label: "2階廊下" },
-    class61:      { file: "class61.png",      label: "6年1組" },
-    music:        { file: "music.png",        label: "音楽室" },
-    broadcast:    { file: "broadcast.png",    label: "放送室" },
+    stairs:       { file: "stairs.jpg",       label: "階段" },
+    hall2:        { file: "hall2.jpg",        label: "2階廊下" },
+    class61:      { file: "class61.jpg",      label: "6年1組" },
+    music:        { file: "music.jpg",        label: "音楽室" },
+    broadcast:    { file: "broadcast.jpg",    label: "放送室" },
 
     // ---- 唯の立ち絵（表情5種） ----
     yui_smile:     { file: "yui_smile.png",     label: "唯（笑顔）" },

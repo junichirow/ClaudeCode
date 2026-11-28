@@ -51,27 +51,27 @@ HTML・CSS・JavaScript だけで動くブラウザゲームです。サーバ�
 
 ### 画像（`assets/images/`）
 
-大きさの目安：背景・場面は **1280×720**、唯の立ち絵は **480×720 くらいの縦長で背景が透明な PNG**、アイテムは **128×128**。
+大きさの目安：背景・場面は **1280×720 の JPEG（.jpg）**、唯の立ち絵は **480×720 くらいの縦長で背景が透明な PNG**、アイテムは **128×128**。
 
 | ファイル名 | 内容 |
 | --- | --- |
-| `title.png` | タイトル画面 |
-| `convenience.png` | 深夜のコンビニ（プロローグ） |
-| `gate.png` | 夜の西小学校・校門（プロローグ） |
-| `entrance.png` | 昇降口 |
-| `hall1.png` | 1階廊下 |
-| `toilet.png` | 女子トイレ（一番奥の個室が閉まっている） |
-| `toilet_open.png` | 女子トイレ（一番奥の個室が開いている） |
-| `staffroom.png` | 職員室 |
-| `infirmary.png` | 保健室 |
-| `kitchen.png` | 家庭科室 |
-| `stairs.png` | 階段 |
-| `hall2.png` | 2階廊下 |
-| `class61.png` | 6年1組 |
-| `music.png` | 音楽室 |
-| `broadcast.png` | 放送室 |
-| `hospital.png` | 病院の天井（エンディング） |
-| `gameover.png` | 扉のすき間から包丁の刃先だけが見える（ゲームオーバー） |
+| `title.jpg` | タイトル画面 |
+| `convenience.jpg` | 深夜のコンビニ（プロローグ） |
+| `gate.jpg` | 夜の西小学校・校門（プロローグ） |
+| `entrance.jpg` | 昇降口 |
+| `hall1.jpg` | 1階廊下 |
+| `toilet.jpg` | 女子トイレ（一番奥の個室が閉まっている） |
+| `toilet_open.jpg` | 女子トイレ（一番奥の個室が開いている） |
+| `staffroom.jpg` | 職員室 |
+| `infirmary.jpg` | 保健室 |
+| `kitchen.jpg` | 家庭科室 |
+| `stairs.jpg` | 階段 |
+| `hall2.jpg` | 2階廊下 |
+| `class61.jpg` | 6年1組 |
+| `music.jpg` | 音楽室 |
+| `broadcast.jpg` | 放送室 |
+| `hospital.jpg` | 病院の天井（エンディング） |
+| `gameover.jpg` | 扉のすき間から包丁の刃先だけが見える（ゲームオーバー） |
 | `yui_smile.png` | 唯・笑顔 |
 | `yui_nostalgic.png` | 唯・懐かしむ |
 | `yui_sad.png` | 唯・沈んだ顔 |
