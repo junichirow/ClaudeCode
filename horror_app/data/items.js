@@ -49,12 +49,6 @@ window.ITEMS = {
       image: "item_battery",
       text: "保健室の薬棚にあった新品の電池。\n懐中電灯と組み合わせられそうだ。",
     },
-    spare_battery: {
-      name: "予備の電池",
-      image: "item_spare_battery",
-      text: "職員室の机にあった電池。\n使うと、懐中電灯の電池を入れかえられる。",
-      use: "use_spare_battery",
-    },
     key: {
       name: "放送室の鍵",
       image: "item_key",
@@ -70,8 +64,6 @@ window.ITEMS = {
   // 組み合わせ：items の2つを選ぶと、event（scenes.js の events）を実行する。順番はどちらでもよい
   combos: [
     { items: ["flashlight_dim", "battery"], event: "combine_flashlight" },
-    { items: ["flashlight_dim", "spare_battery"], event: "use_spare_battery" },
-    { items: ["flashlight", "spare_battery"], event: "use_spare_battery" },
     { items: ["memo1", "memo2"], event: "combine_memo" },
   ],
 

@@ -85,7 +85,6 @@ HTML・CSS・JavaScript だけで動くブラウザゲームです。サーバ�
 | `item_memo_full.png` | 健太のメモ |
 | `item_nametag.png` | 唯の古い名札 |
 | `item_battery.png` | 電池 |
-| `item_spare_battery.png` | 予備の電池 |
 | `item_key.png` | 放送室の鍵 |
 | `item_album.png` | 卒業アルバム |
 

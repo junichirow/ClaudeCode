@@ -23,7 +23,11 @@ const Save = (() => {
       if (s && typeof s.room === "string" && Object.hasOwn(SCENES.rooms, s.room)
         && Array.isArray(s.items) && s.items.every((i) => typeof i === "string")
         && s.flags && typeof s.flags === "object" && !Array.isArray(s.flags)
-        && typeof s.battery === "number" && Number.isFinite(s.battery)) return s;
+        && typeof s.battery === "number" && Number.isFinite(s.battery)) {
+        // 今のデータに無いアイテム（なくした「予備の電池」など）は持ち物から外す
+        s.items = s.items.filter((i) => Object.hasOwn(ITEMS.list, i));
+        return s;
+      }
     } catch (e) { /* 壊れたデータは無視 */ }
     return null;
   }

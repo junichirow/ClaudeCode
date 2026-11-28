@@ -53,7 +53,6 @@ window.ASSET_LIST = {
     item_memo_full:      { file: "item_memo_full.png",      label: "健太のメモ" },
     item_nametag:        { file: "item_nametag.png",        label: "唯の名札" },
     item_battery:        { file: "item_battery.png",        label: "電池" },
-    item_spare_battery:  { file: "item_spare_battery.png",  label: "予備の電池" },
     item_key:            { file: "item_key.png",            label: "放送室の鍵" },
     item_album:          { file: "item_album.png",          label: "卒業アルバム" },
   },
