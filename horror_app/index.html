@@ -16,11 +16,11 @@
       <div id="spots"></div>
       <canvas id="light" width="1280" height="720"></canvas>
       <div id="exits"></div>
+      <div id="hide" hidden></div>
       <img id="scene" alt="" hidden>
       <img id="yui" alt="" hidden>
     </div>
 
-    <div id="roomname"></div>
     <div id="items"></div>
     <div id="item-info" hidden>
       <div class="item-info-name" id="item-info-name"></div>
@@ -42,6 +42,35 @@
 
     <div id="fade"></div>
 
+    <!-- 4桁の番号を入れる画面 -->
+    <div id="code" hidden>
+      <p class="code-title">番号を入れる</p>
+      <div id="code-digits"></div>
+      <div class="code-pad">
+        <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+        <button type="button" data-key="back">消す</button><button type="button" data-key="0">0</button><button type="button" data-key="ok">決定</button>
+      </div>
+      <button type="button" class="code-cancel" data-key="cancel">やめる</button>
+    </div>
+
+    <div id="gameover" class="overlay" hidden>
+      <p class="overlay-title">ゲームオーバー</p>
+      <div class="menu">
+        <button type="button" id="btn-retry">直前の部屋からやり直す</button>
+        <button type="button" id="btn-gameover-title">タイトルへ</button>
+      </div>
+    </div>
+
+    <div id="ending" class="overlay" hidden>
+      <p class="overlay-title">― おわり ―</p>
+      <p class="overlay-note">遊んでくれて、ありがとうございました</p>
+      <div class="menu">
+        <button type="button" id="btn-ending-title">タイトルへ</button>
+      </div>
+    </div>
+
     <div id="title">
       <img id="title-bg" alt="">
       <h1>初恋</h1>
@@ -58,6 +87,7 @@
     </div>
 
     <div id="hud">
+      <div id="roomname"></div>
       <div id="battery" hidden>
         <span>電池</span>
         <div class="bar"><i id="battery-bar"></i></div>
@@ -78,6 +108,7 @@
   <script src="js/light.js"></script>
   <script src="js/inventory.js"></script>
   <script src="js/script.js"></script>
+  <script src="js/danger.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 const Light = (() => {
   const W = 1280;
   const H = 720;
-  const DRAIN_PER_SEC = 100 / 240; // 満タンから約 4 分で 0
+  const DRAIN_PER_SEC = 100 / 300; // 満タンから約 5 分で 0
   const MIN_R = 45;                // 電池 0 でも少しだけ見える（詰まないように）
   const MAX_R = 230;
   let g = null;
@@ -29,7 +29,7 @@ const Light = (() => {
     lastT = t;
     const st = Game.state;
     // 会話やイベントの間は減らさない
-    if (dark && st && !Script.busy() && !Game.onTitle()) {
+    if (dark && st && Game.canDrain()) {
       st.battery = Math.max(0, st.battery - DRAIN_PER_SEC * dt);
     }
     const b = st ? st.battery : 0;
@@ -60,7 +60,7 @@ const Light = (() => {
 
   // 右上の電池ゲージ（暗い部屋にいるときだけ出す）
   function gauge(b) {
-    const show = dark && !Game.onTitle();
+    const show = dark && !Game.onTitle() && !Danger.isOver();
     const key = show ? String(Math.ceil(b)) : "off";
     if (key === lastGauge) return;
     lastGauge = key;

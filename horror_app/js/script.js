@@ -49,12 +49,28 @@ const Script = (() => {
   // 1 行分を実行する。1 行に複数書いたときは「準備 → 暗転 → 待つ → 会話 → 入手 → 移動」の順
   async function step(s, g) {
     const st = Game.state;
+    // 唯がいなくなった後（目印 yui_gone）は、唯のセリフを飛ばす
+    if (s.who === "唯" && st.flags.yui_gone) return;
     if (s.if) return seq(Game.ok(s.if) ? s.then || [] : s.else || [], g);
     if (s.choice) {
       const opt = await choose(s.choice.filter((o) => Game.ok(o.if)));
       return seq(opt.then || [], g);
     }
     if (s.call) return seq(stepsOf(s.call), g);
+    if (s.code) {
+      closeText();
+      const v = await askCode(String(s.code).length);
+      if (g !== gen) return;
+      if (v === null) return seq(s.cancel || [], g);
+      return seq(v === String(s.code) ? s.then || [] : s.else || [], g);
+    }
+    if (s.hide) {
+      closeText();
+      const safe = await Danger.hide(s.hide);
+      if (g !== gen) return;
+      if (!safe) { Danger.gameOver(); return; }
+      return;
+    }
 
     if (s.face !== undefined) setFace(s.face);
     if (s.hideYui) setFace(null);
@@ -68,6 +84,8 @@ const Script = (() => {
     if (s.loop) Sound.loop(s.loop, { fadeIn: s.fadeIn });
     if (s.stopLoop) Sound.stop(s.stopLoop);
     if (s.shake) shake();
+    if (s.timer) Danger.startTimer(s.timer);
+    if (s.stopTimer) Danger.stopTimer();
 
     if (s.fade) await fade(s.fade === "out" ? 1 : 0, s.ms ?? 800);
     if (s.wait) await sleep(s.wait);
@@ -84,7 +102,41 @@ const Script = (() => {
       }
     }
     if (s.go) await Game.enter(s.go);
+    if (s.end) await Game.ending();
   }
+
+  // ---------------- 番号を入れる ----------------
+  // 入れた番号（文字）を返す。「やめる」なら null
+  function askCode(len) {
+    return new Promise((resolve) => {
+      const box = $("code");
+      const digits = $("code-digits");
+      let v = "";
+      const show = () => { digits.textContent = (v + "＿＿＿＿＿＿").slice(0, len); };
+      const onClick = (e) => {
+        const b = e.target.closest("button");
+        e.stopPropagation();
+        if (!b) return;
+        const k = b.dataset.key;
+        Sound.play("select");
+        if (k === "back") v = v.slice(0, -1);
+        else if (k === "cancel" || k === "ok") {
+          if (k === "ok" && v.length < len) return;
+          box.removeEventListener("click", onClick);
+          box.hidden = true;
+          codeCancel = null;
+          resolve(k === "ok" ? v : null);
+          return;
+        } else if (v.length < len) v += k;
+        show();
+      };
+      codeCancel = () => { box.removeEventListener("click", onClick); box.hidden = true; };
+      box.addEventListener("click", onClick);
+      show();
+      box.hidden = false;
+    });
+  }
+  let codeCancel = null;
 
   // ---------------- 会話 ----------------
   function say(who, text) {
@@ -191,9 +243,10 @@ const Script = (() => {
     if (waiter) { clearInterval(waiter.timer); waiter = null; }
     closeText();
     $("choices").innerHTML = "";
+    if (codeCancel) { codeCancel(); codeCancel = null; }
     setFace(null);
     setScene(null);
   }
 
-  return { run, busy, advance, abort, fade, sleep };
+  return { run, busy, advance, abort, fade, sleep, setScene };
 })();

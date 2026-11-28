@@ -106,6 +106,7 @@ const Game = (() => {
 
   // 部屋に入る（イベントの go から呼ばれる）
   async function enter(id) {
+    Danger.reset(); // 部屋を出たら時間制限などは止める
     await Script.fade(1, 250);
     state.room = id;
     render();
@@ -123,9 +124,28 @@ const Game = (() => {
     if (state.room) Save.write(state);
   }
 
+  // ゲームオーバーの「やり直す」：最後に部屋に入ったときの状態に戻す
+  function restoreCheckpoint() {
+    if (!checkpoint) { showTitle(); return; }
+    state = clone(checkpoint);
+    Sound.loop("ambient");
+    Script.run([{ go: state.room }]);
+  }
+
+  // エンディングの最後（イベントの { end: true }）
+  function ending() {
+    Save.clear();
+    Sound.stopAll();
+    $("ending").hidden = false;
+    return new Promise(() => {}); // 「タイトルへ」を押すまで先へ進まない
+  }
+
   // ---------------- タイトル ----------------
   function showTitle() {
     Script.abort();
+    Danger.reset();
+    $("ending").hidden = true;
+    $("gameover").hidden = true;
     Sound.stopAll();
     onTitle = true;
     state = null;
@@ -211,9 +231,11 @@ const Game = (() => {
     });
     $("btn-start").addEventListener("click", (e) => { e.stopPropagation(); start(); });
     $("btn-continue").addEventListener("click", (e) => { e.stopPropagation(); cont(); });
+    $("btn-ending-title").addEventListener("click", (e) => { e.stopPropagation(); showTitle(); });
 
     Sound.init();
     Inventory.init();
+    Danger.init();
     updateSoundButton();
     await Assets.load();
     Light.init($("light"));
@@ -226,6 +248,9 @@ const Game = (() => {
     get state() { return state; },
     get checkpoint() { return checkpoint; },
     onTitle: () => onTitle,
-    ok, render, enter, afterEvent, showTitle,
+    // 電池が減ってよいとき（自由に調べている間だけ）
+    canDrain: () => !onTitle && !Script.busy() && !Danger.isOver() && $("ending").hidden,
+    roomImage: () => (room() ? roomImage(room()) : ""),
+    ok, render, enter, afterEvent, showTitle, restoreCheckpoint, ending,
   };
 })();
