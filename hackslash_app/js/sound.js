@@ -1,7 +1,7 @@
 // ============================================================
 // 音
 // ============================================================
-// assets/sounds/ にファイルがあればそれを鳴らし、無ければ Web Audio で合成した仮の音を鳴らす。
+// assets/sounds/ にファイルがあればそれを鳴らし、無ければ Web Audio で合成した仮の音を鳴らす（音楽は data/music.js の曲）。
 // ファイルは Web Audio で読み込むので、同じ音が重なっても遅れずに鳴る。
 // ブラウザは最初のタップまで音を出せないので、タイトル画面のタップで unlock() を呼ぶ。
 
@@ -33,7 +33,7 @@ const Sound = (() => {
       delete raw[name];
       ctx.decodeAudioData(ab).then((b) => {
         buffers[name] = b;
-        if (name === musicName && !musicNode) music(name);
+        if (name === musicName && !musicNode) { stopMusic(); music(name); } // 合成の曲からファイルに切り替える
       }).catch(() => {});
     }
   }
@@ -50,6 +50,7 @@ const Sound = (() => {
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       decode();
+      if (musicName) { const name = musicName; musicName = null; music(name); } // タップ前に決まっていた曲を流す
     }
     if (ctx.state === "suspended") ctx.resume();
   }
@@ -140,23 +141,145 @@ const Sound = (() => {
     }
   }
 
-  // 音楽（ファイルがあるときだけ流れる）
+  // ---------- 音楽 ----------
+  // ファイルがあればそれをくり返し流し、無ければ data/music.js の曲を合成して流す。
+  // 合成の曲は、少し先（LOOKAHEAD 秒）までの音符を AudioContext の時計で予約していく（タイマーの遅れでリズムがずれない）。
+  const LOOKAHEAD = 0.3;
+  const parsed = {}; // 曲ごとに、音符の文字を読んだ結果
+  let seq = null;    // 流している合成の曲
+
+  function noteFreq(name) {
+    const m = /^([A-G])(#|b)?(-?\d)$/.exec(name);
+    if (!m) return 0;
+    const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]];
+    const midi = base + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (Number(m[3]) + 1) * 12;
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  // "A4 - C5 ." → [{ freqs: [440], len: 2 }, null, { freqs: [523], len: 1 }, null]（null はのばし・休み）
+  function parseNotes(notes) {
+    const tokens = (Array.isArray(notes) ? notes.join(" ") : String(notes)).trim().split(/\s+/);
+    const out = tokens.map(() => null);
+    for (let i = 0; i < tokens.length; i++) {
+      const tk = tokens[i];
+      if (tk === "-" || tk === ".") continue;
+      let len = 1;
+      while (tokens[(i + len) % tokens.length] === "-" && len < tokens.length) len++;
+      const freqs = tk === "x" ? [] : tk.split("+").map(noteFreq).filter((f) => f > 0);
+      if (tk === "x" || freqs.length) out[i] = { freqs, len };
+    }
+    return out;
+  }
+
+  function songParts(name) {
+    if (!parsed[name]) parsed[name] = SYNTH_MUSIC[name].parts.map((p) => ({ p, steps: parseNotes(p.notes) }));
+    return parsed[name];
+  }
+
+  // 打楽器
+  function drum(type, vol, t, out) {
+    if (type === "kick") {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g).connect(out);
+      o.start(t); o.stop(t + 0.2);
+      return;
+    }
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    const len = type === "snare" ? 0.12 : 0.04;
+    s.buffer = noiseBuf;
+    f.type = type === "snare" ? "bandpass" : "highpass";
+    f.frequency.value = type === "snare" ? 1800 : 7000;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    s.connect(f).connect(g).connect(out);
+    s.start(t); s.stop(t + len + 0.02);
+  }
+
+  // 音符 1 つ
+  function voice(p, freqs, t, dur, out) {
+    const v = (p.volume ?? 0.1) / Math.sqrt(freqs.length); // 和音は 1 音ずつ小さく
+    const atk = p.attack ?? 0.02, rel = p.release ?? 0.2;
+    const end = t + Math.max(dur, atk + 0.01);
+    for (const f of freqs) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = p.wave;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(v, t + atk);
+      if (p.bell) {
+        g.gain.exponentialRampToValueAtTime(0.0001, end + rel);
+      } else {
+        g.gain.setValueAtTime(v, end);
+        g.gain.linearRampToValueAtTime(0, end + rel);
+      }
+      let node = o;
+      if (p.filter) {
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = p.filter;
+        node = node.connect(lp);
+      }
+      node.connect(g).connect(out);
+      o.start(t); o.stop(end + rel + 0.05);
+    }
+  }
+
+  function tick() {
+    if (!seq) return;
+    const stepLen = 60 / seq.song.bpm / 2; // 8 分音符 1 つの秒数
+    if (seq.next < ctx.currentTime - 0.2) seq.next = ctx.currentTime + 0.05; // 大きく遅れた（画面を隠していた）ときは今から続ける
+    while (seq.next < ctx.currentTime + LOOKAHEAD) {
+      if (!muted) {
+        for (const { p, steps } of seq.parts) {
+          const n = steps[seq.step % steps.length];
+          if (!n) continue;
+          if (p.wave === "kick" || p.wave === "snare" || p.wave === "hat") drum(p.wave, p.volume ?? 0.2, seq.next, seq.gain);
+          else voice(p, n.freqs, seq.next, n.len * stepLen, seq.gain);
+        }
+      }
+      seq.next += stepLen;
+      seq.step++;
+    }
+  }
+
+  function startSynthMusic(name) {
+    const song = SYNTH_MUSIC[name];
+    const gain = ctx.createGain();
+    gain.gain.value = song.volume ?? 0.8;
+    gain.connect(master);
+    seq = { song, parts: songParts(name), step: 0, next: ctx.currentTime + 0.1, gain, timer: setInterval(tick, 50) };
+    tick();
+  }
+
   function music(name) {
-    if (musicName === name && musicNode) return;
+    if (musicName === name && (musicNode || seq)) return;
     stopMusic();
     musicName = name;
-    if (!ctx || !name || !buffers[name]) return; // 読み込みが終わったら decode() から始まる
-    const info = ASSET_LIST.sounds[name] || {};
-    musicNode = ctx.createBufferSource();
-    musicNode.buffer = buffers[name];
-    musicNode.loop = true;
-    musicGain = ctx.createGain();
-    musicGain.gain.value = info.volume ?? 0.5;
-    musicNode.connect(musicGain).connect(master);
-    musicNode.start();
+    if (!ctx || !name) return; // 最初のタップの前：unlock() から始まる
+    if (buffers[name]) {
+      const info = ASSET_LIST.sounds[name] || {};
+      musicNode = ctx.createBufferSource();
+      musicNode.buffer = buffers[name];
+      musicNode.loop = true;
+      musicGain = ctx.createGain();
+      musicGain.gain.value = info.volume ?? 0.5;
+      musicNode.connect(musicGain).connect(master);
+      musicNode.start();
+    } else if (window.SYNTH_MUSIC && Object.prototype.hasOwnProperty.call(SYNTH_MUSIC, name)) {
+      startSynthMusic(name); // ファイルの読み込みが後で終わったら、decode() からファイルに切り替わる
+    }
   }
   function stopMusic() {
     if (musicNode) { try { musicNode.stop(); } catch (e) { /* もう止まっている */ } }
+    if (seq) {
+      clearInterval(seq.timer);
+      seq.gain.disconnect(); // 予約ずみの音符もまとめて消える
+      seq = null;
+    }
     musicNode = null;
     musicName = null;
   }

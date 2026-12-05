@@ -9,6 +9,6 @@
 window.CREDITS = [
   { title: "制作", lines: ["Junichirow"] },
   { title: "画像", lines: ["OpenAI Codex で生成"] },
-  { title: "音楽", lines: ["（フリー素材の音楽を使ったら、作者名とサイト名をここに書く）"] },
+  { title: "音楽", lines: ["ブラウザで合成"] },
   { title: "効果音", lines: ["（フリー素材の効果音を使ったら、作者名とサイト名をここに書く）"] },
 ];
