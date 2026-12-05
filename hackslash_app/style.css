@@ -230,7 +230,7 @@ button {
   left: 50%;
   top: max(8px, env(safe-area-inset-top));
   transform: translateX(-50%);
-  width: min(46vw, 360px);
+  width: min(34vw, 360px); /* スマホで左の武器の表示と重ならない幅 */
   text-align: center;
   font-size: 12px;
   font-weight: bold;

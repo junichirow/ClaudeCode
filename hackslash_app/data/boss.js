@@ -11,7 +11,7 @@
 
 window.BOSS = {
   name: "北の王シロクマ",
-  hp: 2400,
+  hp: 3000,
   speed: 50,           // 歩く速さ
   radius: 24,          // 体の大きさ
   damage: 18,          // 体当たり以外の基本のダメージ（攻撃ごとの damage が優先）
@@ -22,18 +22,18 @@ window.BOSS = {
   phase2At: 0.7,       // 体力がこの割合を切ると第 2 段階
   phase3At: 0.3,       // 体力がこの割合を切ると第 3 段階
   roarTime: 1.6,       // 段階が変わるときにほえている時間（この間は攻撃が効かない）
-  thinkTime: [1.0, 1.8], // 次の攻撃までに歩く時間 [最小, 最大]
+  thinkTime: [0.8, 1.4], // 次の攻撃までに歩く時間 [最小, 最大]
 
   // 前足でなぎ払う：前に扇形の赤い範囲が出て、そこを攻撃する
-  swipe:  { range: 78, arc: 150, windup: 0.75, damage: 18, recover: 0.6 },
+  swipe:  { range: 78, arc: 150, windup: 0.7, damage: 22, recover: 0.6 },
   // 地面を叩く：周りに赤い円が出て、衝撃波が広がる
-  slam:   { radius: 115, windup: 1.0, damage: 20, recover: 0.8 },
+  slam:   { radius: 115, windup: 0.9, damage: 24, recover: 0.8 },
   // つらら：クマの周りに影が出て、少しあとに落ちてくる
-  icicle: { count: 7, spread: 110, radius: 22, windup: 1.1, interval: 0.12, damage: 16, recover: 0.6 },
+  icicle: { count: 9, spread: 120, radius: 22, windup: 1.0, interval: 0.12, damage: 18, recover: 0.6 },
   // オオカミを呼ぶ：count 匹（凍った色違い）。max 匹より多くは呼ばない
-  summon: { count: 4, max: 8, windup: 0.9, recover: 0.6 },
+  summon: { count: 5, max: 10, windup: 0.9, recover: 0.6 },
   // 突進（第 3 段階）：赤く光ってから一直線に走る。木や柵にぶつかると目を回す
-  charge: { windup: 0.9, speed: 380, time: 1.0, damage: 24, stun: 1.2 },
+  charge: { windup: 0.85, speed: 400, time: 1.0, damage: 28, stun: 1.2 },
 
   // 第 3 段階の速さの倍率と、合図の長さの倍率（1 より小さいと合図が短くなる）
   rageSpeed: 1.45,
