@@ -13,6 +13,7 @@ Python の小さな学習・実験用リポジトリ。アプリごとにサブ�
 - `game_app/` — HTML/CSS/JS（Canvas）だけのシューティングゲーム。ビルド不要
 - `game2_app/` — 同じく Canvas だけの横スクロールアクション（クマがパンチ・ジャンプ・レーザーで戦う全 4 ステージ。1 面は森でシロクマ、2 面は竹林でパンダ、3 面は水中（重力が弱くジャンプがゆるやか）でサメ、4 面は 1 面を難しくした夕暮れの森でパワーアップしたシロクマがボス）。PC はキーボード、スマホは画面下のボタンで操作
 - `horror_app/` — 静止画面の謎解きホラー「告白」（HTML/CSS/JS だけ、ビルド不要。Vercel の静的サイトとして公開、Root Directory `horror_app`）。遊び方・素材の差し替え・公開手順は `horror_app/README.md`
+- `hackslash_app/` — 見下ろし型ハック＆スラッシュ「クマクマファンタジー」（HTML/CSS/JS（Canvas）だけ、ビルド不要。Vercel の静的サイトとして公開する想定、Root Directory `hackslash_app`）。遊び方・数値の調整・素材の差し替え・公開手順は `hackslash_app/README.md`
 - 2つのゲームは `.github/workflows/pages.yml` で `main` へのプッシュ時に GitHub Pages へ公開（`game_app` がサイトのトップ、`game2_app` が `/game2/`）
   - 公開アドレス：https://junichirow.github.io/ClaudeCode/ （シューティング）、https://junichirow.github.io/ClaudeCode/game2/ （クマクマ大冒険）
 
@@ -93,6 +94,20 @@ cd todo2_app && python -m unittest -v     # テスト
 - セーブは localStorage（`kokuhaku-save-v1`）。部屋に入ったときとイベントが終わるたびに書く
   - 読むときは形（`room`・`items`・`flags`・`battery`）を確かめ、おかしければ使わない。localStorage が使えない環境でも止まらないよう、読み書きは try で囲む
 - `vercel.json` で CSP（`script-src 'self'` など。画像は仮の画像のため `data:` も許可）とセキュリティヘッダーを付けている。インラインの `<script>` や `style=` を HTML に書かない（JS から `el.style` を変えるのは可）。外部のサイトから読み込むものを足すときは CSP も直す
+
+## hackslash_app の構成
+
+- ライブラリは使わない。`index.html` が `data/*.js`（数値）→ `js/*.js` の順に `<script>` で読み、どれもグローバル変数（`fetch` を使うのは音のファイルだけ）。読む順番に意味があるので、ファイルを足したら `index.html` の順番も直す
+- 数値はすべて `data/`（武器・敵・ボス・スキル・ステージ・素材の一覧・クレジット）。コードに数値を書かず、`data/` に足して日本語の説明を付ける
+- 画面は高さ 360 点で描いて CSS で拡大（横は画面の形に合わせて 480〜800 点）。座標はすべてこの点の単位。更新は 1/60 秒の固定ステップ
+- スマホで敵が多くても重くならないよう、敵・弾・演出・経験値はプール（`js/pool.js` の `makePool`）で使い回し、当たり判定は `Grid`（64 点のマス目）で近くだけ調べる。ゲーム中のループで配列やオブジェクトを新しく作らない
+- 素材は `data/assets.js` の一覧にある名前で `assets/images/`・`assets/sounds/` に置くと使われる。無ければ `js/shapes.js` の図形・`js/sound.js` の合成音。一覧に無い画像は読み込まれない（`_sleep`・`_frozen`・`_legend` の付いた姿も一覧に載せる）
+- 地図は `data/stages.js` の文字の地図（`#` 木、`~` 水、`,` 広場の床、`G` 広場の柵、`S` スタート、`E` 出口、`C` 宝箱、`B` ボス、小文字は敵）。広場は `,` のつながりごとで、左から順に `arenas` の設定が対応する
+- 敵は `js/enemies.js` の `BEHAVIOR` に種類ごとの関数（state と t で動く）。攻撃の前には必ず合図（「！」・影・赤い範囲）を出す。ボスは `js/boss.js` が `Enemies.register()` で動きと合図の描き方を足している
+- 画面（タイトル・一時停止・レベルアップなど）は `index.html` の `<section class="screen">` で、`main.js` の `setMode()` が切り替える
+- セーブは localStorage（`kumakuma-fantasy-save-v1`）。ステージクリア時に書き、読むときは `js/save.js` の `valid()` で形を確かめ（名前は `hasOwnProperty` で一覧にあるかを見る。`toString` などを通さない）、`clean()` で必要な項目だけ取り出して経験値を上限で切りそろえる。ゲームオーバーは `Game.snapshot`（ステージ開始時の武器・スキル・経験値）に戻す
+- `vercel.json` の CSP は `script-src 'self'` などで厳しくしているので、HTML にインラインの `<script>` や `style=` を書かない（JS から `el.style` を変えるのは可）
+- ためし用：`?fps`（fps 表示）、`?stage=1`（ステージ 2 から開始）、`?bench=80`（敵を 80 体出す。上限 200）。数字でない値は 0 として扱う
 
 ## todo_app の構成
 

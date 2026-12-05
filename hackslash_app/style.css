@@ -1,0 +1,341 @@
+/* スクロール・拡大・長押しメニューを止める */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  color: #e6eef0;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#screen {
+  position: absolute;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: none;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- 画面上部の表示 ---------- */
+#hud {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.hud-left { display: flex; flex-direction: column; gap: 4px; }
+.bar {
+  position: relative;
+  width: 180px;
+  height: 14px;
+  background: rgba(10, 8, 20, 0.7);
+  border: 2px solid rgba(200, 210, 230, 0.5);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar.xp { height: 9px; }
+.bar i {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 100%;
+  transform-origin: left center;
+}
+.bar.hp i { background: linear-gradient(#e0566b, #a32b46); }
+.bar.xp i { background: linear-gradient(#9fd8ff, #4f8fd6); transform: scaleX(0); }
+.bar span {
+  position: absolute;
+  inset: 0;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+}
+.bar.xp span { line-height: 9px; font-size: 8px; text-align: right; padding-right: 4px; }
+
+#skill-list { display: flex; gap: 4px; flex-wrap: wrap; max-width: 220px; }
+.chip {
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: rgba(10, 8, 20, 0.7);
+  border: 1px solid rgba(200, 210, 230, 0.4);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.chip.ready { border-color: #8fe6ff; color: #c8f4ff; }
+.chip.wait { opacity: 0.6; }
+
+#weapon-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  background: rgba(10, 8, 20, 0.7);
+  border: 2px solid rgba(200, 210, 230, 0.5);
+  border-radius: 6px;
+  font-size: 13px;
+}
+#weapon-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
+}
+#weapon-name.rare { color: #9ccfff; }
+#weapon-name.legend { color: #ffd34d; }
+#weapon-dot.rare { background: #6fb6ff; box-shadow: 0 0 6px #6fb6ff; }
+#weapon-dot.legend { background: #ffd34d; box-shadow: 0 0 6px #ffd34d; }
+
+.hud-right { margin-left: auto; display: flex; gap: 8px; pointer-events: auto; }
+.icon-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 2px solid rgba(200, 210, 230, 0.6);
+  background: rgba(10, 8, 20, 0.6);
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.icon-btn.off { opacity: 0.45; text-decoration: line-through; }
+
+/* ---------- スマホの操作 ---------- */
+#touch { position: absolute; inset: 0; pointer-events: none; }
+#stick-zone {
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 48%;
+  height: 78%;
+  pointer-events: auto;
+}
+#stick-base {
+  position: absolute;
+  width: 110px; height: 110px;
+  margin: -55px 0 0 -55px;
+  border-radius: 50%;
+  border: 2px solid rgba(220, 230, 255, 0.35);
+  background: rgba(20, 20, 40, 0.25);
+  opacity: 0.6;
+}
+#stick-base.active { opacity: 1; }
+#stick-knob {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 50px; height: 50px;
+  margin: -25px 0 0 -25px;
+  border-radius: 50%;
+  background: rgba(220, 230, 255, 0.45);
+}
+.act {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 50%;
+  border: 2px solid rgba(230, 235, 255, 0.55);
+  background: rgba(40, 30, 70, 0.5);
+  font-weight: bold;
+}
+.act.pressed { background: rgba(120, 100, 190, 0.7); }
+.act .cd {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(10, 8, 25, 0.88);
+  font-size: 18px;
+}
+.act.cooling .cd { display: flex; }
+.act.cooling { border-color: rgba(230, 235, 255, 0.25); }
+#btn-barrier.on { background: rgba(60, 160, 200, 0.7); }
+#btn-attack {
+  right: calc(max(18px, env(safe-area-inset-right)) + 10px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 10px);
+  width: 96px; height: 96px;
+  font-size: 17px;
+}
+.act.small { width: 62px; height: 62px; font-size: 13px; }
+#btn-barrier {
+  right: calc(max(18px, env(safe-area-inset-right)) + 122px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 6px);
+}
+#btn-magic {
+  right: calc(max(18px, env(safe-area-inset-right)) + 108px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 84px);
+}
+#btn-pickup {
+  right: calc(max(18px, env(safe-area-inset-right)) + 28px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 124px);
+  background: rgba(150, 120, 30, 0.6);
+}
+
+/* ---------- 画面（タイトル・一時停止など） ---------- */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  background: radial-gradient(ellipse at center, rgba(30, 20, 50, 0.75), rgba(0, 0, 0, 0.92));
+  text-align: center;
+}
+/* タイトルは後ろの canvas の絵（夜の森）が見えるように、背景をうすくする */
+#screen-title { background: radial-gradient(ellipse at 50% 35%, rgba(20, 15, 40, 0.15) 0%, rgba(5, 6, 10, 0.55) 100%); }
+#screen-ending { background: radial-gradient(ellipse at 50% 40%, rgba(60, 90, 50, 0.55), rgba(10, 20, 10, 0.85)); }
+.menu-btn.sub-btn { font-size: 15px; padding: 8px 20px; background: rgba(30, 25, 55, 0.7); }
+.title-sound {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  top: max(10px, env(safe-area-inset-top));
+  padding: 6px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(200, 190, 255, 0.5);
+  background: rgba(20, 15, 40, 0.6);
+  font-size: 13px;
+  cursor: pointer;
+}
+.story { max-width: 560px; text-align: center; line-height: 1.9; font-size: 15px; color: #dcd8f0; }
+.story p { margin: 0; }
+#credits-list { max-height: 55vh; overflow-y: auto; touch-action: pan-y; font-size: 14px; line-height: 1.7; }
+#credits-list h3 { margin: 8px 0 0; font-size: 13px; color: #ffd34d; }
+#credits-list p { margin: 0; color: #dcd8f0; }
+
+/* ボスの体力 */
+#boss-bar {
+  position: absolute;
+  left: 50%;
+  top: max(8px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: min(46vw, 360px);
+  text-align: center;
+  font-size: 12px;
+  font-weight: bold;
+  color: #e8f2ff;
+  text-shadow: 0 1px 2px #000;
+}
+.bar.boss { width: 100%; height: 12px; margin-top: 2px; }
+.bar.boss i { background: linear-gradient(#bfe6ff, #5f9fd6); }
+.screen h1 {
+  margin: 0;
+  font-size: clamp(30px, 8vh, 56px);
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  color: #eaf2ff;
+  text-shadow: 0 0 18px rgba(140, 120, 255, 0.7), 0 3px 0 #2b1f48;
+}
+.screen h2 { margin: 0; font-size: clamp(22px, 6vh, 34px); }
+.screen .sub { margin: 0; color: #b9b3d6; font-size: 14px; }
+.menu { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.menu-btn {
+  min-width: 220px;
+  padding: 11px 24px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: 2px solid rgba(200, 190, 255, 0.6);
+  background: rgba(50, 40, 90, 0.75);
+  cursor: pointer;
+}
+.menu-btn:hover { background: rgba(80, 65, 140, 0.85); }
+.menu-btn:disabled { opacity: 0.4; cursor: default; }
+.menu.row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.menu.row .menu-btn { min-width: 150px; }
+
+/* レベルアップの画面 */
+#choices { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.choice {
+  width: 180px;
+  padding: 10px 10px 12px;
+  border-radius: 12px;
+  border: 2px solid rgba(200, 190, 255, 0.6);
+  background: rgba(30, 24, 60, 0.9);
+  text-align: center;
+  cursor: pointer;
+}
+.choice:hover { border-color: #ffd34d; }
+.choice .c-key { display: block; font-size: 10px; color: #8f8aa8; }
+body.touch .choice .c-key { display: none; }
+.choice .c-icon { display: block; font-size: 26px; line-height: 1.2; color: #c8f4ff; }
+.choice .c-name { display: block; font-size: 15px; font-weight: bold; margin-top: 2px; }
+.choice .c-level { display: block; font-size: 11px; color: #ffd34d; margin: 2px 0 4px; }
+.choice .c-text { display: block; font-size: 12px; line-height: 1.4; color: #d6d2ee; }
+
+/* 武器を持ち替えるかの画面 */
+.cards { display: flex; align-items: center; gap: 12px; }
+.card {
+  width: 190px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background: rgba(15, 12, 30, 0.85);
+  text-align: left;
+}
+.card.rare { border-color: #6fb6ff; box-shadow: 0 0 14px rgba(111, 182, 255, 0.5); }
+.card.legend { border-color: #ffd34d; box-shadow: 0 0 18px rgba(255, 211, 77, 0.6); }
+.card-label { margin: 0; font-size: 11px; color: #a9a3c9; }
+.card-name { margin: 2px 0 4px; font-size: 18px; font-weight: bold; }
+.card.rare .card-name { color: #9ccfff; }
+.card.legend .card-name { color: #ffd34d; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.6; }
+.card-arrow { font-size: 22px; color: #a9a3c9; }
+
+.hint { margin: 8px 0 0; font-size: 12px; color: #8f8aa8; }
+body.touch .pc-only { display: none; }
+
+#fps {
+  position: absolute;
+  left: 8px; bottom: 8px;
+  font: 12px monospace;
+  color: #9f9;
+  pointer-events: none;
+}
+
+/* ---------- 縦向きのとき ---------- */
+#rotate {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #0b1012;
+  font-size: 20px;
+  z-index: 10;
+}
+.rotate-icon {
+  width: 46px; height: 78px;
+  border: 4px solid #cfd8ff;
+  border-radius: 9px;
+  animation: rotate-phone 2s ease-in-out infinite;
+}
+@keyframes rotate-phone {
+  0%, 30% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(-90deg); }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate { display: flex; }
+}

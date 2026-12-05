@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1012">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>クマクマファンタジー</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="screen"></canvas>
+
+  <!-- 画面上部の表示 -->
+  <div id="hud" hidden>
+    <div class="hud-left">
+      <div class="bar hp"><i id="hp-fill"></i><span id="hp-text"></span></div>
+      <div class="bar xp"><i id="xp-fill"></i><span id="lv-text">Lv 1</span></div>
+      <div id="skill-list"></div>
+    </div>
+    <div id="boss-bar" hidden><span id="boss-name"></span><div class="bar boss"><i id="boss-fill"></i></div></div>
+    <div id="weapon-box"><span id="weapon-dot"></span><span id="weapon-name">剣</span></div>
+    <div class="hud-right">
+      <button id="btn-sound" class="icon-btn" type="button" aria-label="音のオン・オフ">♪</button>
+      <button id="btn-pause" class="icon-btn" type="button" aria-label="一時停止">II</button>
+    </div>
+  </div>
+
+  <!-- スマホの操作 -->
+  <div id="touch" hidden>
+    <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+    <button id="btn-attack" class="act" type="button">攻撃</button>
+    <button id="btn-barrier" class="act small" type="button" hidden>バリア<span class="cd"></span></button>
+    <button id="btn-magic" class="act small" type="button" hidden>魔法<span class="cd"></span></button>
+    <button id="btn-pickup" class="act small" type="button" hidden>拾う</button>
+  </div>
+
+  <!-- タイトル -->
+  <section id="screen-title" class="screen">
+    <h1>クマクマ<br>ファンタジー</h1>
+    <p class="sub">― 永遠の冬と森の動物たち ―</p>
+    <div class="menu">
+      <button id="btn-start" class="menu-btn" type="button">スタート</button>
+      <button id="btn-load" class="menu-btn" type="button" disabled>つづきから</button>
+      <button id="btn-credits" class="menu-btn sub-btn" type="button">クレジット</button>
+    </div>
+    <button id="btn-title-sound" class="title-sound" type="button">音：オン</button>
+    <p class="hint pc-only">移動 W A S D / 矢印　攻撃 J / スペース　バリア K　魔法 L　拾う E　一時停止 Esc</p>
+  </section>
+
+  <!-- はじまりのお話 -->
+  <section id="screen-story" class="screen" hidden>
+    <div class="story">
+      <p>北の王シロクマが「永遠の冬」の呪いをかけた。</p>
+      <p>森の動物たちは心を失い、赤い目をして暴れ出した。</p>
+      <p>冬眠から目覚めたクマだけが、呪いを受けずにすんだ。</p>
+      <p>春を取り戻すため、クマは北へ向かう。</p>
+    </div>
+    <div class="menu">
+      <button id="btn-begin" class="menu-btn" type="button">はじめる</button>
+    </div>
+  </section>
+
+  <!-- クレジット -->
+  <section id="screen-credits" class="screen" hidden>
+    <h2>クレジット</h2>
+    <div id="credits-list"></div>
+    <div class="menu">
+      <button id="btn-credits-back" class="menu-btn" type="button">もどる</button>
+    </div>
+  </section>
+
+  <!-- エンディング -->
+  <section id="screen-ending" class="screen" hidden>
+    <h2>森に 春が戻った</h2>
+    <div class="story">
+      <p>シロクマは深い眠りにつき、永遠の冬の呪いはとけた。</p>
+      <p>心を取り戻した動物たちは、あたたかな日ざしの中で目を覚ます。</p>
+      <p>クマはもう一度、ゆっくり眠ることにした。</p>
+    </div>
+    <div class="menu">
+      <button id="btn-ending-title" class="menu-btn" type="button">タイトルへ</button>
+      <button id="btn-ending-credits" class="menu-btn sub-btn" type="button">クレジット</button>
+    </div>
+  </section>
+
+  <!-- 一時停止 -->
+  <section id="screen-pause" class="screen" hidden>
+    <h2>一時停止</h2>
+    <div class="menu">
+      <button id="btn-resume" class="menu-btn" type="button">つづける</button>
+      <button id="btn-retry" class="menu-btn" type="button">ステージを最初から</button>
+      <button id="btn-to-title" class="menu-btn" type="button">タイトルへ</button>
+    </div>
+    <p class="hint pc-only">移動 W A S D / 矢印　攻撃 J / スペース　バリア K　魔法 L　拾う E　一時停止 Esc</p>
+  </section>
+
+  <!-- レベルアップ -->
+  <section id="screen-levelup" class="screen" hidden>
+    <h2>レベルアップ！ <span id="levelup-lv"></span></h2>
+    <p class="sub">スキルを 1 つ選んでください</p>
+    <div id="choices"></div>
+    <p class="hint pc-only">1・2・3 のキーでも選べます</p>
+  </section>
+
+  <!-- 武器を拾ったとき -->
+  <section id="screen-weapon" class="screen" hidden>
+    <h2>武器を持ち替えますか？</h2>
+    <div class="cards">
+      <div class="card" id="card-now"><p class="card-label">今の武器</p><p class="card-name"></p><ul></ul></div>
+      <div class="card-arrow">→</div>
+      <div class="card" id="card-new"><p class="card-label">拾った武器</p><p class="card-name"></p><ul></ul></div>
+    </div>
+    <div class="menu row">
+      <button id="btn-swap" class="menu-btn" type="button">持ち替える</button>
+      <button id="btn-keep" class="menu-btn" type="button">そのまま</button>
+    </div>
+    <p class="hint pc-only">E：持ち替える　Esc：そのまま</p>
+  </section>
+
+  <!-- ステージクリア -->
+  <section id="screen-clear" class="screen" hidden>
+    <h2>ステージクリア！</h2>
+    <p class="sub" id="clear-name"></p>
+    <p class="sub" id="clear-sub"></p>
+    <p class="hint">ここまでの記録を保存しました</p>
+    <div class="menu">
+      <button id="btn-next" class="menu-btn" type="button">つぎのステージへ</button>
+    </div>
+  </section>
+
+  <!-- ゲームオーバー -->
+  <section id="screen-gameover" class="screen" hidden>
+    <h2>クマは 倒れてしまった…</h2>
+    <p class="sub">ステージの最初から やり直します</p>
+    <div class="menu">
+      <button id="btn-continue" class="menu-btn" type="button">もう一度</button>
+      <button id="btn-gameover-title" class="menu-btn" type="button">タイトルへ</button>
+    </div>
+  </section>
+
+  <div id="fps" hidden></div>
+</div>
+
+<!-- スマホを縦にしたとき -->
+<div id="rotate">
+  <div class="rotate-icon"></div>
+  <p>横向きにしてください</p>
+</div>
+
+<script src="data/config.js"></script>
+<script src="data/weapons.js"></script>
+<script src="data/enemies.js"></script>
+<script src="data/skills.js"></script>
+<script src="data/boss.js"></script>
+<script src="data/stages.js"></script>
+<script src="data/credits.js"></script>
+<script src="data/assets.js"></script>
+<script src="js/pool.js"></script>
+<script src="js/input.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/save.js"></script>
+<script src="js/world.js"></script>
+<script src="js/hazards.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/items.js"></script>
+<script src="js/projectiles.js"></script>
+<script src="js/exp.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/player.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
