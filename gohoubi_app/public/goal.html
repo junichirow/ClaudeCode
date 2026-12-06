@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f59e0b">
+  <title>目標｜週刊ごほうび</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="ごほうび">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/supabase-2.120.0.js" defer></script>
+  <script type="module" src="/js/goal.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo-small">週刊ごほうび</a>
+  </header>
+
+  <main class="container">
+    <h1>今週の目標</h1>
+    <p class="sub" id="week-label"></p>
+    <p id="message" class="notice" hidden></p>
+
+    <form id="goal-form" novalidate hidden>
+      <section class="card">
+        <h2>1. 目標</h2>
+        <label>今週やりたいこと
+          <textarea name="title" rows="3" maxlength="200" required
+            placeholder="例：英単語アプリを週5日、10分ずつ"></textarea>
+          <small>回数や時間を入れると、達成率を決めやすくなります</small>
+        </label>
+        <p id="title-locked" class="hint" hidden>達成率を入力したあとなので、目標は変えられません。</p>
+
+        <div id="rewrite-row" class="ai-row">
+          <button type="button" id="rewrite-btn" class="ai">AIで数えられる目標に</button>
+          <span id="rewrite-left" class="hint"></span>
+        </div>
+        <p id="rewrite-msg" class="notice" hidden></p>
+        <div id="rewrite-box" class="ai-box" hidden>
+          <p class="ai-label">AIの案</p>
+          <p id="rewrite-text" class="ai-suggestion"></p>
+          <p id="rewrite-reason" class="hint"></p>
+          <div class="actions">
+            <button type="button" id="rewrite-use" class="primary">この案を使う</button>
+            <button type="button" id="rewrite-skip">使わない</button>
+          </div>
+        </div>
+
+        <fieldset class="choices">
+          <legend>友だちに見せる？</legend>
+          <label class="choice"><input type="radio" name="visibility" value="public" checked> 公開</label>
+          <label class="choice"><input type="radio" name="visibility" value="private"> 非公開</label>
+          <small>非公開にすると、友だちには「ひみつの目標」と表示され、達成率だけが見えます</small>
+        </fieldset>
+      </section>
+
+      <section class="card">
+        <h2>2. ごほうび</h2>
+        <p class="hint">ごほうびは自分だけが見られます。</p>
+        <label>100%できたときのごほうび
+          <input type="text" name="r100" maxlength="100" required placeholder="例：欲しかったスニーカー">
+        </label>
+        <div class="row">
+          <label>だいたいの予算（任意）
+            <input type="number" name="budget" min="0" max="10000000" step="100" inputmode="numeric" placeholder="円">
+          </label>
+          <label>好み（任意）
+            <input type="text" name="preference" maxlength="50" list="preference-list" placeholder="食べ物・モノ・体験など">
+            <datalist id="preference-list">
+              <option value="食べ物"></option>
+              <option value="モノ"></option>
+              <option value="体験"></option>
+              <option value="のんびり"></option>
+            </datalist>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. 達成率ごとのごほうび</h2>
+        <p class="hint">0%でも小さなごほうびを用意しよう。</p>
+        <div class="ai-row">
+          <button type="button" id="rewards-btn" class="ai">AIに提案してもらう</button>
+          <span id="rewards-left" class="hint"></span>
+        </div>
+        <small>「2. ごほうび」の内容から考えます。下の欄は置きかわりますが、あとで直せます</small>
+        <p id="rewards-msg" class="notice" hidden></p>
+        <label>80%<input type="text" name="r80" maxlength="100" required placeholder="例：スニーカー用の靴ひもとケア用品"></label>
+        <label>60%<input type="text" name="r60" maxlength="100" required placeholder="例：好きなお店でランチ"></label>
+        <label>40%<input type="text" name="r40" maxlength="100" required placeholder="例：カフェでケーキ"></label>
+        <label>20%<input type="text" name="r20" maxlength="100" required placeholder="例：コンビニスイーツ"></label>
+        <label>0%<input type="text" name="r0" maxlength="100" required placeholder="例：好きな飲み物を1本"></label>
+      </section>
+
+      <button type="submit" class="primary wide">保存する</button>
+    </form>
+  </main>
+
+  <nav class="tabbar">
+    <a href="/">ホーム</a>
+    <a href="/goal.html" class="current">目標</a>
+    <a href="/result.html">達成率</a>
+    <a href="/friends.html">友だち</a>
+    <a href="/results.html">結果</a>
+  </nav>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f59e0b">
+  <title>ホーム｜週刊ごほうび</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="ごほうび">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/supabase-2.120.0.js" defer></script>
+  <script type="module" src="/js/home.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="logo-small">週刊ごほうび</span>
+    <button type="button" id="logout" class="link">ログアウト</button>
+  </header>
+
+  <main class="container">
+    <p class="greeting"><span id="name"></span>さん、こんにちは</p>
+    <p id="message" class="notice" hidden></p>
+
+    <a id="sunday-notice" class="sunday-notice" href="/result.html" hidden>
+      <span class="sunday-icon">📝</span>
+      <span><strong>できたことを入力してね</strong><br><small>今日（日曜）23:59 まで</small></span>
+    </a>
+
+    <section class="card week">
+      <p class="week-label" id="week-label"></p>
+      <p class="days-left" id="days-left"></p>
+    </section>
+
+    <section id="goal-card" class="card" hidden>
+      <div class="card-head">
+        <h2>今週の目標</h2>
+        <span id="visibility" class="badge"></span>
+      </div>
+      <p id="goal-title" class="goal-title"></p>
+      <p class="reward-line">100%のごほうび：<span id="reward-100"></span></p>
+      <div id="result-box" class="result-box" hidden>
+        <p>達成率 <strong id="result-percent"></strong> <span id="result-source" class="badge"></span></p>
+        <p class="reward-big-label">今週のごほうび</p>
+        <p id="result-reward" class="reward-big"></p>
+      </div>
+      <div class="actions">
+        <a href="/goal.html" class="button">目標・ごほうびを直す</a>
+        <a href="/result.html" class="button primary">できたことを入力</a>
+      </div>
+    </section>
+
+    <section id="cheers-card" class="card" hidden>
+      <h2>届いた応援</h2>
+      <div id="cheers"></div>
+    </section>
+
+    <section id="no-goal" class="card empty" hidden>
+      <h2>今週の目標はまだありません</h2>
+      <p>1週間でできそうな目標を1つ決めて、ごほうびも用意しよう。</p>
+      <a href="/goal.html" class="button primary">目標を立てる</a>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <a href="/" class="current">ホーム</a>
+    <a href="/goal.html">目標</a>
+    <a href="/result.html">達成率</a>
+    <a href="/friends.html">友だち</a>
+    <a href="/results.html">結果</a>
+  </nav>
+</body>
+</html>

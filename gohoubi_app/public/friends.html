@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f59e0b">
+  <title>友だち｜週刊ごほうび</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="ごほうび">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/supabase-2.120.0.js" defer></script>
+  <script type="module" src="/js/friends.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo-small">週刊ごほうび</a>
+  </header>
+
+  <main class="container">
+    <h1>友だちの今週の目標</h1>
+    <p class="sub" id="week-label"></p>
+    <p class="hint">スタンプで応援しよう（同じスタンプは1人1回まで）。達成率は来週の月曜 10:00 に「結果」で公開されます。</p>
+    <p id="message" class="notice" hidden></p>
+
+    <div id="friends"></div>
+  </main>
+
+  <nav class="tabbar">
+    <a href="/">ホーム</a>
+    <a href="/goal.html">目標</a>
+    <a href="/result.html">達成率</a>
+    <a href="/friends.html" class="current">友だち</a>
+    <a href="/results.html">結果</a>
+  </nav>
+</body>
+</html>

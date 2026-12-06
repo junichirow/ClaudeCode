@@ -10,6 +10,7 @@ Python の小さな学習・実験用リポジトリ。アプリごとにサブ�
 - `todo_app/` — Flask + SQLite の TODO リスト Web アプリ
 - `setlist_app/` — バンド向けセットリスト管理 Web アプリ（Flask-Login でユーザーごとにデータを分離。ローカルは SQLite、本番は Render + Supabase PostgreSQL）
 - `todo2_app/` — 家族で共有するタスクリスト（Flask + Supabase、Vercel で公開。PWA でホーム画面に追加できる）。詳細は `todo2_app/README.md`
+- `gohoubi_app/` — 友だち同士の「週刊ごほうび」（1 週間の目標と 6 段階のごほうび。Flask + Supabase（RLS）+ Claude API、Vercel で公開する想定）。詳細と初心者向けの公開手順は `gohoubi_app/README.md`
 - `game_app/` — HTML/CSS/JS（Canvas）だけのシューティングゲーム。ビルド不要
 - `game2_app/` — 同じく Canvas だけの横スクロールアクション（クマがパンチ・ジャンプ・レーザーで戦う全 4 ステージ。1 面は森でシロクマ、2 面は竹林でパンダ、3 面は水中（重力が弱くジャンプがゆるやか）でサメ、4 面は 1 面を難しくした夕暮れの森でパワーアップしたシロクマがボス）。PC はキーボード、スマホは画面下のボタンで操作
 - `horror_app/` — 静止画面の謎解きホラー「告白」（HTML/CSS/JS だけ、ビルド不要。Vercel の静的サイトとして公開、Root Directory `horror_app`）。遊び方・素材の差し替え・公開手順は `horror_app/README.md`
@@ -43,6 +44,11 @@ pip install -r todo2_app/requirements.txt
 cp todo2_app/.env.example todo2_app/.env  # SECRET_KEY と FAMILY_PASSWORD を入れる
 cd todo2_app && python app.py             # http://127.0.0.1:5003 で起動
 cd todo2_app && python -m unittest -v     # テスト
+
+pip install -r gohoubi_app/requirements.txt
+cp gohoubi_app/.env.example gohoubi_app/.env  # Supabase の URL・鍵 2 つ、INVITE_CODE、ANTHROPIC_API_KEY（空でも可）
+cd gohoubi_app && python app.py           # http://127.0.0.1:5004 で起動
+cd gohoubi_app && python -m unittest -v   # テスト（Supabase と Claude は偽物）
 ```
 
 ## setlist_app の構成
@@ -83,6 +89,26 @@ cd todo2_app && python -m unittest -v     # テスト
 - Vercel のビルドは `app.py` の `app = create_app()` という形を静的に探す。try で囲む・別の関数を通すとビルドが `FLASK_ENTRYPOINT_NOT_FOUND` で失敗するので、`app.py` はこの形のまま変えない
 - ログは Vercel CLI（`brew install --cask vercel`）で `vercel logs --scope junichirow --project claude-code`（Hobby プランは直近 30 分ほどしか残らない）。ビルドログは `vercel inspect <デプロイの URL> --logs`
 - `vercel.json` で関数のリージョンをソウル（`icn1`）にしている（本番の Supabase がソウル `ap-northeast-2` のため。DB と同じ場所に置く）。Vercel のプロジェクトはダッシュボードで作成（Root Directory `todo2_app`）
+
+## gohoubi_app の構成
+
+- 画面（`public/`）は HTML/CSS/JS だけで、ブラウザが supabase-js（`public/vendor/` に同梱した UMD 版、グローバル `supabase`）でログイン中の JWT のまま Supabase を直接読み書きする。**守りはデータベースの RLS と列ごとの権限**（`supabase/schema.sql`）なので、画面で隠すだけの実装にしない
+  - ごほうび（`rewards`）・できたこと（`result_notes`）は本人だけ。非公開の目標の文（`goal_texts`）は本人だけ。友だちの達成率（`results`）は `publish_at(week_start)`（翌週月曜 10:00）から。スタンプ（`cheers`）は unique(goal_id, sender_id, stamp)
+  - ブラウザからの達成率の書き込みはトリガーが `source='self'` にする（達成率が変わらなければ元のまま）。`source='ai'` と AI の列はサーバー（service_role / security definer 関数）だけが書ける
+  - 達成率を入れたあとの目標の文の変更はトリガー（`goal_texts_before_update`）が断る。前の週の目標・ごほうびは直せない
+  - 表示名は `lower(display_name)` で unique、登録後は変えられない（なりすまし対策。`/api/signup` が先に `display_name_taken` で確かめる）
+  - 匿名ログイン（JWT の `is_anonymous`）は全表の restrictive ポリシー `*_no_anonymous` で締め出す。新しい表を足したらここにも足す
+  - 週は `week_start`（その週の月曜の日付、日本時間）。DB の `jst_week_start()`・`deadline()`・`publish_at()`、`weeks.py`、`public/js/week.js` の 3 か所で同じ決まりを持つので、変えるときはそろえる
+  - `schema.sql` は全部を消して作り直す（再実行でデータが消える）。表やポリシーを変えたら `supabase/check_rls.sql`（SQL Editor で流す確認、最後にロールバック）も直す
+- サーバー（Flask）は秘密の値が要る処理だけ。入口は `app.py` の `app = create_app()`（todo2_app と同じく、この形を変えない）、本体は `webapp.py`
+  - `/api/signup`：招待コード（環境変数 `INVITE_CODE`）を `hmac.compare_digest` で確かめ、Supabase の管理 API でユーザーを作る（Supabase の「Allow new users to sign up」はオフの前提）。ミスは IP ごとに DB で数え、15 分に 10 回で 429
+  - `/api/ai/*`：`Authorization: Bearer <Supabase のトークン>` を `/auth/v1/user` で確かめる。回数は `use_ai_quota`（DB で 1 文で数える）→ 失敗したら `refund_ai_quota`。上限は `webapp.py` の `AI_LIMITS`
+  - Supabase の呼び出しは `supabase_admin.py`（httpx）。新形式の鍵（`sb_secret_…`）は JWT ではないので `apikey` ヘッダーだけで送る
+- AI は `ai.py`（`claude-haiku-5-5`、`output_config` の JSON スキーマ + 自前の検証）。拒否・途中で切れた・形が崩れた・API エラーはすべて `AIUnavailable` → 503「今は提案できません」。AI に名前やメールを送らない。利用者の文は `<input>` で囲み、`<` `>` を全角にして囲みを抜けられないようにしている
+- `ANTHROPIC_API_KEY` が無くても起動する（AI だけ 503）。テストは `make_app(fake, ai)` で `SUPABASE_CLIENT`・`AI_CLIENT` を偽物に差しかえる
+- CSP は `script-src 'self'` などで厳しい（`vercel.json` と `webapp.py` の `CSP` の 2 か所）。インラインの `<script>` や `style=` を書かない。利用者の文字は必ず `textContent`（`ui.js` の `h()`）で入れる
+- 日曜 17:00〜23:59 はホームに「できたことを入力してね」（`week.js` の `isInputNoticeTime()`）。PWA はマニフェストとアイコンだけ（Service Worker は無い）。アイコンは `public/icons/icon.svg` が元で、PNG は Chrome のヘッドレスで描き出した
+- `vercel.json` で関数のリージョンは東京（`hnd1`）。Supabase も東京にする前提
 
 ## horror_app の構成
 

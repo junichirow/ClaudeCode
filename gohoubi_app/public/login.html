@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f59e0b">
+  <title>ログイン｜週刊ごほうび</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="ごほうび">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/supabase-2.120.0.js" defer></script>
+  <script type="module" src="/js/login.js"></script>
+</head>
+<body class="auth">
+  <main class="container">
+    <h1 class="logo">週刊ごほうび</h1>
+    <p class="tagline">1週間に1つの目標と、がんばった分のごほうび。</p>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" id="tab-login" role="tab" aria-selected="true">ログイン</button>
+      <button type="button" class="tab" id="tab-signup" role="tab" aria-selected="false">新規登録</button>
+    </div>
+
+    <p id="message" class="notice" hidden></p>
+
+    <form id="login-form" class="card" novalidate>
+      <label>メールアドレス
+        <input type="email" name="email" autocomplete="email" required>
+      </label>
+      <label>パスワード
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="primary">ログイン</button>
+    </form>
+
+    <form id="signup-form" class="card" novalidate hidden>
+      <label>招待コード
+        <input type="text" name="inviteCode" autocomplete="off" autocapitalize="off" required>
+        <small>友だちから教えてもらったコード</small>
+      </label>
+      <label>表示名
+        <input type="text" name="displayName" maxlength="20" autocomplete="nickname" required>
+        <small>友だちに見える名前（20文字まで）</small>
+      </label>
+      <label>メールアドレス
+        <input type="email" name="email" autocomplete="email" required>
+      </label>
+      <label>パスワード
+        <input type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+        <small>8文字以上</small>
+      </label>
+      <button type="submit" class="primary">登録してはじめる</button>
+    </form>
+  </main>
+</body>
+</html>

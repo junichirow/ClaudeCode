@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f59e0b">
+  <title>みんなの結果｜週刊ごほうび</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="ごほうび">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/supabase-2.120.0.js" defer></script>
+  <script type="module" src="/js/results.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo-small">週刊ごほうび</a>
+  </header>
+
+  <main class="container">
+    <h1>みんなの結果</h1>
+    <div class="week-nav">
+      <button type="button" id="prev" aria-label="前の週">‹ 前の週</button>
+      <p id="week-label" class="week-nav-label"></p>
+      <button type="button" id="next" aria-label="次の週">次の週 ›</button>
+    </div>
+    <p id="publish-note" class="notice" hidden></p>
+    <p id="message" class="notice" hidden></p>
+    <p id="summary" class="sub"></p>
+
+    <ul id="results" class="result-list"></ul>
+  </main>
+
+  <nav class="tabbar">
+    <a href="/">ホーム</a>
+    <a href="/goal.html">目標</a>
+    <a href="/result.html">達成率</a>
+    <a href="/friends.html">友だち</a>
+    <a href="/results.html" class="current">結果</a>
+  </nav>
+</body>
+</html>

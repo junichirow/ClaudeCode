@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f59e0b">
+  <title>達成率｜週刊ごほうび</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="ごほうび">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/supabase-2.120.0.js" defer></script>
+  <script type="module" src="/js/result.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo-small">週刊ごほうび</a>
+  </header>
+
+  <main class="container">
+    <h1>できたことを入力</h1>
+    <p class="sub">日曜 23:59 まで入力できます（日曜より前に入れてもOK）</p>
+    <p id="message" class="notice" hidden></p>
+
+    <section id="no-goal" class="card empty" hidden>
+      <h2>今週の目標がまだありません</h2>
+      <a href="/goal.html" class="button primary">目標を立てる</a>
+    </section>
+
+    <form id="result-form" novalidate hidden>
+      <section class="card">
+        <h2>今週の目標</h2>
+        <p id="goal-title" class="goal-title"></p>
+        <label>ここまでできたこと
+          <textarea name="done" rows="4" maxlength="1000"
+            placeholder="例：月・火・木・土にアプリで10分ずつ勉強した"></textarea>
+        </label>
+        <div class="ai-row">
+          <button type="button" id="judge-btn" class="ai">AIに判定してもらう</button>
+          <span id="judge-left" class="hint"></span>
+        </div>
+        <p id="judge-msg" class="notice" hidden></p>
+        <div id="judge-box" class="ai-box" hidden>
+          <p class="ai-label">AIの判定 <strong id="judge-percent"></strong></p>
+          <p id="judge-comment" class="ai-suggestion"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>達成率</h2>
+        <div id="percent-buttons" class="percent-buttons" role="radiogroup" aria-label="達成率"></div>
+        <small>AIを使わずに選んでもOK。AIの判定と違う達成率を選んで保存すると「自己申告」になります</small>
+      </section>
+
+      <button type="submit" class="primary wide">保存する</button>
+    </form>
+
+    <section id="reward-card" class="card reward-card" hidden>
+      <p class="reward-big-label">達成率 <strong id="reward-percent"></strong> <span id="reward-source" class="badge"></span></p>
+      <p class="reward-big-label">今週のごほうびは…</p>
+      <p id="reward-text" class="reward-big"></p>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <a href="/">ホーム</a>
+    <a href="/goal.html">目標</a>
+    <a href="/result.html" class="current">達成率</a>
+    <a href="/friends.html">友だち</a>
+    <a href="/results.html">結果</a>
+  </nav>
+</body>
+</html>
