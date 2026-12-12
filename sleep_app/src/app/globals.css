@@ -1,0 +1,300 @@
+/* 夜でも目に優しい、暗い配色。青い光を減らすため、強調色は暖かい色にしている */
+:root {
+  --bg: #0b0f1c;
+  --surface: #151a2c;
+  --border: #262d47;
+  --text: #d9d3c4;
+  --muted: #8b8778;
+  --accent: #c98b3c;
+  --accent-text: #1a1206;
+  --danger: #a8524a;
+  --warning-bg: #3a2a14;
+  --radius: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 19px;
+  line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page {
+  max-width: 520px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 600;
+}
+h2 {
+  font-size: 1.15rem;
+}
+
+.title {
+  text-align: center;
+  margin-top: 15vh;
+  font-size: 1.6rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.row > .button {
+  flex: 1;
+}
+
+.center {
+  text-align: center;
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+/* ---- ボタン ---- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+.button:disabled {
+  opacity: 0.5;
+}
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.button.danger {
+  border-color: var(--danger);
+  color: #e0a39c;
+}
+.button.small {
+  min-height: 48px;
+  padding: 6px 16px;
+}
+.button.huge {
+  min-height: 96px;
+  font-size: 1.6rem;
+  width: 100%;
+}
+
+/* ---- 入力 ---- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field input {
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  color-scheme: dark;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.check input {
+  width: 28px;
+  height: 28px;
+  accent-color: var(--accent);
+}
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---- お知らせ ---- */
+.error,
+.warning,
+.notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+}
+.error {
+  background: #3a1814;
+  color: #f0b8b0;
+}
+.warning {
+  background: var(--warning-bg);
+  color: #ecc98f;
+}
+.notice {
+  background: #1c2a1c;
+  color: #b8d8b0;
+}
+
+/* ---- タブ ---- */
+.tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 6px;
+}
+.tabs button {
+  flex: 1;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+}
+.tabs button.active {
+  background: var(--border);
+  color: var(--text);
+}
+
+/* ---- 時計 ---- */
+.big-clock {
+  text-align: center;
+  font-size: 5rem;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.last-duration {
+  font-size: 2.2rem;
+  font-weight: 600;
+}
+
+/* ---- 寝ている間：さらに暗く ---- */
+.night {
+  justify-content: center;
+  background: #000;
+}
+.night .big-clock {
+  color: #5e5a50;
+  font-size: 5.5rem;
+}
+.night-info {
+  text-align: center;
+  color: #5e5a50;
+  margin: 0;
+}
+.night .button {
+  background: #0b0b0b;
+  border-color: #222;
+  color: #6e6a60;
+}
+.night .button.primary {
+  background: #4a3418;
+  border-color: #4a3418;
+  color: #d8c4a0;
+}
+body:has(.night) {
+  background: #000;
+}
+
+/* ---- 鳴っている間 ---- */
+.ringing {
+  justify-content: center;
+}
+.ringing-title {
+  text-align: center;
+  font-size: 1.6rem;
+  margin: 0 0 12px;
+}
+.ringing .button.huge {
+  min-height: 120px;
+}
+.ringing .snooze {
+  font-size: 1.4rem;
+}
+
+/* ---- 記録 ---- */
+.records {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.record {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.record.editing {
+  flex-direction: column;
+  align-items: stretch;
+}
+.record-main {
+  flex: 1;
+}
+.record-date {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.record-times {
+  font-variant-numeric: tabular-nums;
+}
+.record-duration {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.file-button {
+  position: relative;
+}

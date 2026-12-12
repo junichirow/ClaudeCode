@@ -28,3 +28,10 @@ htmlcov/
 todo_app/todo.db
 setlist_app/setlist.db
 todo2_app/todo2.db
+
+# Node.js（sleep_app）
+node_modules/
+.next/
+.env.local
+.env*.local
+.vercel

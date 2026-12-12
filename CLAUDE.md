@@ -15,6 +15,7 @@ Python の小さな学習・実験用リポジトリ。アプリごとにサブ�
 - `game2_app/` — 同じく Canvas だけの横スクロールアクション（クマがパンチ・ジャンプ・レーザーで戦う全 4 ステージ。1 面は森でシロクマ、2 面は竹林でパンダ、3 面は水中（重力が弱くジャンプがゆるやか）でサメ、4 面は 1 面を難しくした夕暮れの森でパワーアップしたシロクマがボス）。PC はキーボード、スマホは画面下のボタンで操作
 - `horror_app/` — 静止画面の謎解きホラー「告白」（HTML/CSS/JS だけ、ビルド不要。Vercel の静的サイトとして公開、Root Directory `horror_app`）。遊び方・素材の差し替え・公開手順は `horror_app/README.md`
 - `hackslash_app/` — 見下ろし型ハック＆スラッシュ「クマクマファンタジー」（HTML/CSS/JS（Canvas）だけ、ビルド不要。Vercel の静的サイトとして公開する想定、Root Directory `hackslash_app`）。遊び方・数値の調整・素材の差し替え・公開手順は `hackslash_app/README.md`
+- `sleep_app/` — 自分専用の睡眠記録＋アラーム（Next.js App Router・TypeScript + Neon（`@neondatabase/serverless`）、Vercel で公開する想定、Root Directory `sleep_app`）。このリポジトリで唯一の Node.js のアプリ。詳細と公開手順は `sleep_app/README.md`
 - 2つのゲームは `.github/workflows/pages.yml` で `main` へのプッシュ時に GitHub Pages へ公開（`game_app` がサイトのトップ、`game2_app` が `/game2/`）
   - 公開アドレス：https://junichirow.github.io/ClaudeCode/ （シューティング）、https://junichirow.github.io/ClaudeCode/game2/ （クマクマ大冒険）
 
@@ -49,6 +50,12 @@ pip install -r gohoubi_app/requirements.txt
 cp gohoubi_app/.env.example gohoubi_app/.env  # Supabase の URL・鍵 2 つ、INVITE_CODE、ANTHROPIC_API_KEY（空でも可）
 cd gohoubi_app && python app.py           # http://127.0.0.1:5004 で起動
 cd gohoubi_app && python -m unittest -v   # テスト（Supabase と Claude は偽物）
+
+cd sleep_app && npm install               # Node.js は Homebrew の node
+cp sleep_app/.env.example sleep_app/.env.local  # DATABASE_URL・APP_PASSWORD・SESSION_SECRET
+cd sleep_app && npm run dev               # http://localhost:5005 で起動
+cd sleep_app && npm test                  # テスト（vitest。DB は使わない）
+cd sleep_app && npm run build             # 型チェックとビルド
 ```
 
 ## setlist_app の構成
@@ -135,6 +142,15 @@ cd gohoubi_app && python -m unittest -v   # テスト（Supabase と Claude は�
 - セーブは localStorage（`kumakuma-fantasy-save-v1`）。ステージクリア時に書き、読むときは `js/save.js` の `valid()` で形を確かめ（名前は `hasOwnProperty` で一覧にあるかを見る。`toString` などを通さない）、`clean()` で必要な項目だけ取り出して経験値を上限で切りそろえる。ゲームオーバーは `Game.snapshot`（ステージ開始時の武器・スキル・経験値）に戻す
 - `vercel.json` の CSP は `script-src 'self'` などで厳しくしているので、HTML にインラインの `<script>` や `style=` を書かない（JS から `el.style` を変えるのは可）
 - ためし用：`?fps`（fps 表示）、`?stage=1`（ステージ 2 から開始）、`?bench=80`（敵を 80 体出す。上限 200）。数字でない値は 0 として扱う
+
+## sleep_app の構成
+
+- 寝ている間はページを開いたまま画面をつけっぱなしにする前提。アラームはブラウザの中（`setInterval` で毎秒 `Date.now() >= 鳴らす時刻` を判定）で鳴らし、プッシュ通知は使わない。鳴らす時刻は localStorage（`sleep-alarm-at`）に置き、再読み込みしても続きから鳴る（ただし音の許可を取り直すタップが要る）
+- 音は `src/client/alarm.ts`。「おやすみ」のタップの中で await より前に `unlock()` を呼んで再生許可を取る。好きな音は IndexedDB（`src/client/soundStore.ts`、サーバーに送らない）、無ければ Web Audio で合成したピピピッ
+- 画面のスリープ止めは `src/client/wakeLock.ts`（setlist_app の `keep-awake.js` と同じく、戻ったとき・タップのたびにかけ直す）
+- ログインは `APP_PASSWORD` 1 つ。Cookie は `有効期限.HMAC`（鍵は `SESSION_SECRET` と `APP_PASSWORD`。パスワードを変えると全員ログアウト）。API はすべて先頭で `guard()`（`src/lib/auth.ts`）を呼び、GET 以外は `Origin` と `Host` の一致も確かめる。入力ミスは `login_failures` 表で IP ごとに数え、15 分に 10 回で 429
+- DB は `db/schema.sql` を Neon の SQL Editor で手で流す（マイグレーションの仕組みは無い）。時刻は timestamptz で保存し、表示と計算は `src/lib/time.ts`（日本時間 = UTC+9 で計算）
+- Next.js 16 なので `cookies()` と route の `params` は Promise（await する）
 
 ## todo_app の構成
 
