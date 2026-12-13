@@ -10,9 +10,9 @@
 import { makeBeepWav } from "./beepWav";
 
 /** 鳴らし始めの音量（0〜1） */
-export const START_VOLUME = 0.03;
+export const START_VOLUME = 0.2;
 /** 100% になるまでの秒数 */
-export const FADE_SECONDS = 60;
+export const FADE_SECONDS = 15;
 
 /**
  * 鳴らし始めてからの経過（ミリ秒）に対する音量（0〜1）。

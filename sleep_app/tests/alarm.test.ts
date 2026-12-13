@@ -8,7 +8,7 @@ describe("fadeVolume（だんだん大きくする音量）", () => {
   });
 
   it("時間とともに大きくなる", () => {
-    const steps = [0, 10, 20, 30, 40, 50, 60].map((s) => fadeVolume(s * 1000));
+    const steps = [0, 3, 6, 9, 12, 15].map((s) => fadeVolume(s * 1000));
     for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThan(steps[i - 1]);
   });
 
