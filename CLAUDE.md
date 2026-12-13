@@ -152,6 +152,7 @@ cd sleep_app && npm run build             # 型チェックとビルド
 - 画面のスリープ止めは `src/client/wakeLock.ts`（setlist_app の `keep-awake.js` と同じく、戻ったとき・タップのたびにかけ直す）
 - ログインは `APP_PASSWORD` 1 つ。Cookie は `有効期限.HMAC`（鍵は `SESSION_SECRET` と `APP_PASSWORD`。パスワードを変えると全員ログアウト）。API はすべて先頭で `guard()`（`src/lib/auth.ts`）を呼び、GET 以外は `Origin` と `Host` の一致も確かめる。入力ミスは `login_failures` 表で IP ごとに数え、15 分に 10 回で 429
 - DB は `db/schema.sql` を Neon の SQL Editor で手で流す（マイグレーションの仕組みは無い）。時刻は timestamptz で保存し、表示と計算は `src/lib/time.ts`（日本時間 = UTC+9 で計算）
+- PWA はマニフェスト（`src/app/manifest.ts`）とアイコン（`public/icons/`、`icon.svg` が元。PNG は Chrome のヘッドレスで描き出した。絵はキャラクターの寝ている姿）だけで、Service Worker は無い
 - Next.js 16 なので `cookies()` と route の `params` は Promise（await する）
 
 ## todo_app の構成
