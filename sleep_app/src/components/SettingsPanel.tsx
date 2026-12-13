@@ -87,7 +87,7 @@ export default function SettingsPanel({ settings, onSaved, player, soundName, on
 
   function startPreview() {
     player.unlock();
-    player.start();
+    player.start(false); // 音量の確認なので、だんだん大きくせず最初から 100%
     setPreviewing(true);
   }
 

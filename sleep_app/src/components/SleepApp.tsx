@@ -11,6 +11,7 @@ import { loadSound } from "@/client/soundStore";
 import { ScreenKeeper, type WakeLockStatus } from "@/client/wakeLock";
 import type { Settings, SleepRecord } from "@/lib/records";
 import { formatClock, formatDate, formatDuration, nextAlarmAt, sleepDuration } from "@/lib/time";
+import Buddy from "./Buddy";
 import RecordList from "./RecordList";
 import SettingsPanel from "./SettingsPanel";
 
@@ -201,6 +202,7 @@ export default function SleepApp() {
   if (ringing) {
     return (
       <main className="page ringing">
+        <Buddy mood="ringing" size={140} />
         <div className="big-clock">{formatClock(new Date(now))}</div>
         <p className="ringing-title">おはようございます</p>
         <button className="button huge snooze" type="button" onClick={snooze}>
@@ -217,6 +219,7 @@ export default function SleepApp() {
   if (sleeping) {
     return (
       <main className="page night">
+        <Buddy mood="sleeping" size={110} />
         <div className="big-clock">{formatClock(new Date(now))}</div>
         <p className="night-info">
           {formatClock(openRecord.sleptAt)} からおやすみ中
@@ -268,6 +271,7 @@ export default function SleepApp() {
 
       {tab === "home" && (
         <div className="stack">
+          <Buddy mood="awake" size={110} />
           <div className="big-clock">{formatClock(new Date(now))}</div>
           <p className="center muted">
             {settings.alarmEnabled ? `アラーム ${settings.alarmTime}` : "アラームはオフです"}
