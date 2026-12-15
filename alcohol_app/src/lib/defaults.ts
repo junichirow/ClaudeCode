@@ -8,10 +8,10 @@ export const DEFAULT_DRINKS: readonly DrinkInput[] = [
   { name: "チューハイ 350ml", ml: 350, abv: 7.1, kcalPer100: 51.1 },
   { name: "チューハイ 500ml", ml: 500, abv: 7.1, kcalPer100: 51.1 },
   { name: "日本酒 1合", ml: 180, abv: 15.4, kcalPer100: 106.9 },
-  { name: "赤ワイン 1杯", ml: 120, abv: 11.6, kcalPer100: 67.7 },
-  { name: "白ワイン 1杯", ml: 120, abv: 11.4, kcalPer100: 74.8 },
+  { name: "ワイン 1杯", ml: 120, abv: 11.6, kcalPer100: 67.7 },
   { name: "焼酎（乙類）1杯", ml: 100, abv: 25.0, kcalPer100: 139.7 },
   { name: "ハイボール（ウイスキー30ml）", ml: 30, abv: 40.0, kcalPer100: 222.8 },
+  { name: "ハイボール（ウイスキー45ml）", ml: 45, abv: 40.0, kcalPer100: 222.8 },
 ];
 
 // 目標の初期値（設定の画面で変えられる）。純アルコールは 1 日 20g × 7 日
