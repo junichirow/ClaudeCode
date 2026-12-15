@@ -4,14 +4,15 @@ import { makeRecord } from "../src/lib/data";
 import { DEFAULT_DRINKS } from "../src/lib/defaults";
 
 const beer = DEFAULT_DRINKS[0];
+const chuhai = DEFAULT_DRINKS[2];
 const at = (jst: string) => new Date(`${jst}:00+09:00`).toISOString();
 
 describe("1 杯の計算", () => {
   it.each([
-    ["ビール 350ml", 138, 12.9],
-    ["ビール 500ml", 197, 18.4],
-    ["チューハイ 350ml", 179, 19.9],
-    ["チューハイ 500ml", 256, 28.4],
+    ["ビール 350ml", 138, 14],
+    ["ビール 500ml", 197, 20],
+    ["チューハイ 350ml", 179, 19.6],
+    ["チューハイ 500ml", 256, 28],
     ["日本酒 1合", 192, 22.2],
     ["ワイン 1杯", 81, 11.1],
     ["焼酎（乙類）1杯", 140, 20],
@@ -36,8 +37,8 @@ describe("合計", () => {
   });
 
   it("純アルコール量の合計に小数の誤差が出ない", () => {
-    const records = [1, 2, 3].map(() => makeRecord(beer, at("2026-12-15T20:00")));
-    expect(sumRecords(records)).toEqual({ count: 3, kcal: 414, alcohol: 38.7 });
+    const records = [1, 2, 3].map(() => makeRecord(chuhai, at("2026-12-15T20:00")));
+    expect(sumRecords(records)).toEqual({ count: 3, kcal: 537, alcohol: 58.8 });
   });
 
   it("日本時間の 0 時で日を区切る", () => {
@@ -63,8 +64,8 @@ describe("週の集計", () => {
       makeRecord(beer, at(t)),
     );
     const week = summarizeWeek({ records, startedOn }, "2026-12-20");
-    expect(week.alcohol).toBe(25.8);
-    expect(week.days.map((d) => d.alcohol)).toEqual([12.9, 0, 0, 0, 0, 0, 12.9]);
+    expect(week.alcohol).toBe(28);
+    expect(week.days.map((d) => d.alcohol)).toEqual([14, 0, 0, 0, 0, 0, 14]);
   });
 
   it("飲まなかった日に、今日とこの先の日を含めない", () => {

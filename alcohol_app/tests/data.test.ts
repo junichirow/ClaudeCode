@@ -31,7 +31,7 @@ describe("記録", () => {
 
   it("量を直すと kcal と純アルコール量を計算し直す", () => {
     const { records } = updateRecordMl(withRecord, withRecord.records[0].id, 500);
-    expect(records[0]).toMatchObject({ ml: 500, kcal: 197, alcohol: 18.4, at: AT });
+    expect(records[0]).toMatchObject({ ml: 500, kcal: 197, alcohol: 20, at: AT });
   });
 
   it("取り消すと無くなる", () => {
@@ -89,6 +89,34 @@ describe("書き出しと読み込み", () => {
     expect(parseData(JSON.stringify(withRecord))).toEqual(withRecord);
   });
 
+  it("印の無い古いデータは、ビールとチューハイの度数をマスタも記録も直す", () => {
+    const drink = (name: string, ml: number, abv: number, kcalPer100: number) => ({ name, ml, abv, kcalPer100 });
+    const inputs = [
+      drink("ビール 350ml", 350, 4.6, 39.3),
+      drink("チューハイ 500ml", 500, 7.1, 51.1),
+      drink("ビール 350ml", 350, 5.5, 39.3), // 自分で度数を変えたもの
+      drink("梅酒", 350, 4.6, 39.3), // 度数が同じだけの別の飲み物
+    ];
+    const { abvRevised: _, ...old } = {
+      ...initial,
+      drinks: inputs.map((input, order) => ({ ...input, id: `d${order}`, order })),
+      records: inputs.map((input) => makeRecord(input, AT)),
+    };
+    const data = parseData(JSON.stringify(old))!;
+    expect(data.abvRevised).toBe(true);
+    expect(data.drinks.map((d) => d.abv)).toEqual([5, 7, 5.5, 4.6]);
+    expect(data.records.map((r) => r.abv)).toEqual([5, 7, 5.5, 4.6]);
+    expect(data.records.map((r) => r.alcohol)).toEqual([14, 28, 15.4, 12.9]);
+    expect(data.records.map((r) => r.kcal)).toEqual(old.records.map((r) => r.kcal));
+    expect(data.records.map((r) => r.id)).toEqual(old.records.map((r) => r.id));
+  });
+
+  it("直したあとに自分で 4.6% に戻したものは、そのまま残す", () => {
+    const { id, name, ml, kcalPer100 } = initial.drinks[0];
+    const changed = updateDrink(initial, id, { name, ml, abv: 4.6, kcalPer100 });
+    expect(parseData(JSON.stringify(changed))).toEqual(changed);
+  });
+
   it("おかしなデータは断る", () => {
     const record = withRecord.records[0];
     const broken: unknown[] = [
@@ -111,7 +139,7 @@ describe("書き出しと読み込み", () => {
   it("大きすぎる数（1e999 は Infinity になる）を断る", () => {
     const json = JSON.stringify(withRecord);
     expect(parseData(json.replace('"kcal":138', '"kcal":1e999'))).toBeNull();
-    expect(parseData(json.replace('"alcohol":12.9', '"alcohol":1e999'))).toBeNull();
+    expect(parseData(json.replace('"alcohol":14', '"alcohol":1e999'))).toBeNull();
   });
 
   it("入力できる上限いっぱいの記録は読める", () => {

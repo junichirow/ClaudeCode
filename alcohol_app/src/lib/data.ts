@@ -25,6 +25,7 @@ export function newId(): string {
 export function createInitialData(today: string): AppData {
   return {
     version: 1,
+    abvRevised: true,
     startedOn: today,
     drinks: DEFAULT_DRINKS.map((drink, i) => ({ ...drink, id: `default-${i + 1}`, order: i })),
     records: [],
@@ -208,6 +209,23 @@ function readList<T extends { id: string }>(value: unknown, read: (item: unknown
   return items;
 }
 
+// 初期データの度数を変えたとき（2026-12-16）より前の、ビールとチューハイの度数
+const ABV_REVISIONS = [
+  { prefix: "ビール", from: 4.6, to: 5 },
+  { prefix: "チューハイ", from: 7.1, to: 7 },
+] as const;
+
+/** 前の初期データの度数のままなら、今の度数に直す。自分で度数を変えたものはそのまま */
+function reviseAbv<T extends DrinkInput>(drink: T): T {
+  const revision = ABV_REVISIONS.find((r) => drink.name.startsWith(r.prefix) && drink.abv === r.from);
+  return revision ? { ...drink, abv: revision.to } : drink;
+}
+
+function reviseRecord(record: DrinkRecord): DrinkRecord {
+  const revised = reviseAbv(record);
+  return revised === record ? record : { ...revised, alcohol: calcAlcohol(revised.ml, revised.abv) };
+}
+
 /** JSON の文字列を読む。このアプリのデータでなければ null */
 export function parseData(json: string): AppData | null {
   let value: unknown;
@@ -221,11 +239,15 @@ export function parseData(json: string): AppData | null {
   const records = readList(value.records, readRecord);
   const settings = readSettings(value.settings);
   if (!drinks || !records || !settings) return null;
+  // 印の無い古いデータ（前に書き出したファイルも）だけ直す。印を付けたあとに自分で 4.6% などに変えたものは戻さない
+  const revised = value.abvRevised === true;
+  const sorted = renumber(drinks.sort((a, b) => a.order - b.order));
   return {
     version: 1,
+    abvRevised: true,
     startedOn: value.startedOn,
-    drinks: renumber(drinks.sort((a, b) => a.order - b.order)),
-    records,
+    drinks: revised ? sorted : sorted.map(reviseAbv),
+    records: revised ? records : records.map(reviseRecord),
     settings,
   };
 }

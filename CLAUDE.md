@@ -169,7 +169,7 @@ cd alcohol_app && npm run build           # 型チェックとビルド
 - 丸めは必ず `roundTo()`（小数の誤差を消してから四捨五入）。合計は丸めたあとの値を足す
 - 「飲まなかった日」は昨日までの終わった日だけ。使い始めの日（`startedOn`。それより前の記録があればその日）より前は数えない。度数 0% だけの日は飲まなかった日とする
 - `AppData` の形を変えるときは `parseData()` も直す（保存データと読み込むファイルの両方を検証している）。読めないデータは `alcohol-app-v1-broken` に残してはじめの状態で開くので、`version` を上げるなら古い形からの変換を書く
-- `src/lib/defaults.ts` の飲み物の数値は食品標準成分表から換算したものなので変えない
+- `src/lib/defaults.ts` の飲み物の数値は食品標準成分表から換算したものなので変えない（ビールの度数 5%・チューハイの度数 7% だけは利用者の指定。前の度数 4.6%・7.1% で保存されたマスタと記録は、`parseData()` が印 `abvRevised` の無いデータのときだけ直す）
 - 色は `globals.css` の役割名の変数（`--primary` など）を Tailwind の色（`bg-primary` など）にして使う。ダークモードは端末の設定に合わせて変数だけ切り替える
 - CSP などのヘッダーは `next.config.ts`。外部のサイトから読み込むものや通信先を足すときは CSP も直す（Next.js がインラインの `<script>` を出すので `script-src` に `'unsafe-inline'` が入っている）
 - PWA は `public/manifest.json` とアイコン（`public/icons/`、`icon.svg` が元。PNG は Chrome のヘッドレスで描き出した）だけで、Service Worker は無い

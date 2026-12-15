@@ -38,6 +38,8 @@ export type Settings = {
 
 export type AppData = {
   version: 1;
+  /** ビールとチューハイの度数を 5%・7% に直したデータの印。無ければ読むときに直す（data.ts の reviseAbv） */
+  abvRevised: true;
   /** 使い始めた日（日本時間の YYYY-MM-DD）。これより前は「飲まなかった日」に数えない */
   startedOn: string;
   drinks: Drink[];
