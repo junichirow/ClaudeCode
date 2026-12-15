@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/* 色は役割の名前で持ち、スマホの設定（ライト・ダーク）に合わせて切り替える */
+:root {
+  color-scheme: light dark;
+  --page: #f3f4f6;
+  --card: #ffffff;
+  --line: #e2e4e8;
+  --ink: #191919;
+  --sub: #5f6368;
+  --primary: #2370cd;
+  --on-primary: #ffffff;
+  --chart: #257de0;
+  --chart-track: #cce3fd;
+  --over: #dc3c3d;
+  --over-track: #f9d9d9;
+  --danger: #c02a2b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f0f10;
+    --card: #191919;
+    --line: #333336;
+    --ink: #efefef;
+    --sub: #a3a3a8;
+    --primary: #338ced;
+    --on-primary: #08111c;
+    --chart: #338ced;
+    --chart-track: #173454;
+    --over: #dc3c3d;
+    --over-track: #4a1d1e;
+    --danger: #f08a8a;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-sub: var(--sub);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-chart: var(--chart);
+  --color-chart-track: var(--chart-track);
+  --color-over: var(--over);
+  --color-over-track: var(--over-track);
+  --color-danger: var(--danger);
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+    /* 続けてタップしたときに拡大されないように */
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-card p-4;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-4 text-sm font-medium active:opacity-70 disabled:opacity-30;
+  }
+  .btn-primary {
+    @apply border-primary bg-primary text-on-primary;
+  }
+  .btn-danger {
+    @apply text-danger;
+  }
+  /* 文字が 16px より小さいと、iPhone で入力するときに画面が拡大される */
+  .field {
+    @apply block h-11 w-full min-w-0 appearance-none rounded-xl border border-line bg-page px-3 text-base text-ink;
+  }
+}

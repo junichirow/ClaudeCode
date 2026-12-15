@@ -29,7 +29,7 @@ todo_app/todo.db
 setlist_app/setlist.db
 todo2_app/todo2.db
 
-# Node.js（sleep_app）
+# Node.js（sleep_app・alcohol_app）
 node_modules/
 .next/
 .env.local

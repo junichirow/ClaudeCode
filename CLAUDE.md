@@ -15,7 +15,8 @@ Python の小さな学習・実験用リポジトリ。アプリごとにサブ�
 - `game2_app/` — 同じく Canvas だけの横スクロールアクション（クマがパンチ・ジャンプ・レーザーで戦う全 4 ステージ。1 面は森でシロクマ、2 面は竹林でパンダ、3 面は水中（重力が弱くジャンプがゆるやか）でサメ、4 面は 1 面を難しくした夕暮れの森でパワーアップしたシロクマがボス）。PC はキーボード、スマホは画面下のボタンで操作
 - `horror_app/` — 静止画面の謎解きホラー「告白」（HTML/CSS/JS だけ、ビルド不要。Vercel の静的サイトとして公開、Root Directory `horror_app`）。遊び方・素材の差し替え・公開手順は `horror_app/README.md`
 - `hackslash_app/` — 見下ろし型ハック＆スラッシュ「クマクマファンタジー」（HTML/CSS/JS（Canvas）だけ、ビルド不要。Vercel の静的サイトとして公開する想定、Root Directory `hackslash_app`）。遊び方・数値の調整・素材の差し替え・公開手順は `hackslash_app/README.md`
-- `sleep_app/` — 自分専用の睡眠記録＋アラーム（Next.js App Router・TypeScript + Neon（`@neondatabase/serverless`）、Vercel で公開する想定、Root Directory `sleep_app`）。このリポジトリで唯一の Node.js のアプリ。詳細と公開手順は `sleep_app/README.md`
+- `sleep_app/` — 自分専用の睡眠記録＋アラーム（Next.js App Router・TypeScript + Neon（`@neondatabase/serverless`）、Vercel で公開する想定、Root Directory `sleep_app`）。詳細と公開手順は `sleep_app/README.md`
+- `alcohol_app/` — 自分専用の飲酒量記録（Next.js App Router・TypeScript・Tailwind CSS 4。データは localStorage だけで、ログイン・DB・外部 API なし。Vercel で公開する想定、Root Directory `alcohol_app`）。詳細と公開手順は `alcohol_app/README.md`
 - 2つのゲームは `.github/workflows/pages.yml` で `main` へのプッシュ時に GitHub Pages へ公開（`game_app` がサイトのトップ、`game2_app` が `/game2/`）
   - 公開アドレス：https://junichirow.github.io/ClaudeCode/ （シューティング）、https://junichirow.github.io/ClaudeCode/game2/ （クマクマ大冒険）
 
@@ -56,6 +57,11 @@ cp sleep_app/.env.example sleep_app/.env.local  # DATABASE_URL・APP_PASSWORD・
 cd sleep_app && npm run dev               # http://localhost:5005 で起動
 cd sleep_app && npm test                  # テスト（vitest。DB は使わない）
 cd sleep_app && npm run build             # 型チェックとビルド
+
+cd alcohol_app && npm install
+cd alcohol_app && npm run dev             # http://localhost:5006 で起動（環境変数は不要）
+cd alcohol_app && npm test                # テスト（vitest）
+cd alcohol_app && npm run build           # 型チェックとビルド
 ```
 
 ## setlist_app の構成
@@ -154,6 +160,18 @@ cd sleep_app && npm run build             # 型チェックとビルド
 - DB は `db/schema.sql` を Neon の SQL Editor で手で流す（マイグレーションの仕組みは無い）。時刻は timestamptz で保存し、表示と計算は `src/lib/time.ts`（日本時間 = UTC+9 で計算）
 - PWA はマニフェスト（`src/app/manifest.ts`）とアイコン（`public/icons/`、`icon.svg` が元。PNG は Chrome のヘッドレスで描き出した。絵はキャラクターの寝ている姿）だけで、Service Worker は無い
 - Next.js 16 なので `cookies()` と route の `params` は Promise（await する）
+
+## alcohol_app の構成
+
+- データは localStorage のキー `alcohol-app-v1` の 1 つに `AppData`（`src/lib/types.ts`）を JSON で入れる。読み書きは `src/client/store.ts` だけが行い、画面は `useAppData()` で読み `updateData()` で変える。サーバーでの描画では `null`（「読み込み中…」を出す）
+- データの変更は `src/lib/data.ts` の純粋な関数、計算は `src/lib/calc.ts`、日付は `src/lib/time.ts`（日本時間の `YYYY-MM-DD` の文字列で扱う。日の区切りは 0 時、週は月曜始まり）
+- 記録は飲んだ時点の値のコピー。マスタへの参照は持たない。量を直したときに計算し直せるよう `kcalPer100` も持つ
+- 丸めは必ず `roundTo()`（小数の誤差を消してから四捨五入）。合計は丸めたあとの値を足す
+- 「飲まなかった日」は昨日までの終わった日だけ。使い始めの日（`startedOn`。それより前の記録があればその日）より前は数えない。度数 0% だけの日は飲まなかった日とする
+- `AppData` の形を変えるときは `parseData()` も直す（保存データと読み込むファイルの両方を検証している）。読めないデータは `alcohol-app-v1-broken` に残してはじめの状態で開くので、`version` を上げるなら古い形からの変換を書く
+- `src/lib/defaults.ts` の飲み物の数値は食品標準成分表から換算したものなので変えない
+- 色は `globals.css` の役割名の変数（`--primary` など）を Tailwind の色（`bg-primary` など）にして使う。ダークモードは端末の設定に合わせて変数だけ切り替える
+- PWA は `public/manifest.json` とアイコン（`public/icons/`、`icon.svg` が元。PNG は Chrome のヘッドレスで描き出した）だけで、Service Worker は無い
 
 ## todo_app の構成
 
