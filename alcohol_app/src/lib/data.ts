@@ -13,6 +13,10 @@ export const LIMITS = {
   weeklyDryDaysGoal: 7,
 } as const;
 
+// 量・度数・kcal が上の範囲に収まっていれば、1 杯の計算結果はこれを超えない
+const MAX_RECORD_KCAL = calcKcal(LIMITS.kcalPer100, LIMITS.ml);
+const MAX_RECORD_ALCOHOL = calcAlcohol(LIMITS.ml, LIMITS.abv);
+
 // crypto.randomUUID() は https でないと使えない（同じ Wi-Fi のスマホから試すときに困る）ので使わない
 export function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -177,7 +181,7 @@ function readRecord(value: unknown): DrinkRecord | null {
   if (!isObject(value) || !isId(value.id)) return null;
   const { id, at, kcal, alcohol } = value;
   if (typeof at !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(at) || Number.isNaN(Date.parse(at))) return null;
-  if (!inRange(kcal, Infinity) || !inRange(alcohol, Infinity)) return null;
+  if (!inRange(kcal, MAX_RECORD_KCAL) || !inRange(alcohol, MAX_RECORD_ALCOHOL)) return null;
   const input = readDrinkInput(value);
   return input && { ...input, id, at, kcal, alcohol };
 }

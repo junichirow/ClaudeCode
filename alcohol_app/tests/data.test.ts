@@ -107,4 +107,15 @@ describe("書き出しと読み込み", () => {
     for (const value of broken) expect(parseData(JSON.stringify(value))).toBeNull();
     expect(parseData("{")).toBeNull();
   });
+
+  it("大きすぎる数（1e999 は Infinity になる）を断る", () => {
+    const json = JSON.stringify(withRecord);
+    expect(parseData(json.replace('"kcal":138', '"kcal":1e999'))).toBeNull();
+    expect(parseData(json.replace('"alcohol":12.9', '"alcohol":1e999'))).toBeNull();
+  });
+
+  it("入力できる上限いっぱいの記録は読める", () => {
+    const max = makeRecord({ name: "上限", ml: 10000, abv: 100, kcalPer100: 1000 }, AT);
+    expect(parseData(JSON.stringify(addRecord(initial, max)))).not.toBeNull();
+  });
 });
