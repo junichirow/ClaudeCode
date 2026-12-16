@@ -4,7 +4,7 @@ import { Notice } from "@/components/Notice";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "飲酒量記録",
+  title: "飲酒ログ",
   description: "自分専用の飲酒量の記録",
   robots: { index: false, follow: false },
   manifest: "/manifest.json",
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     ],
     apple: "/icons/apple-touch-icon.png",
   },
-  appleWebApp: { capable: true, title: "飲酒量記録", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "飲酒ログ", statusBarStyle: "default" },
   // 数字を電話番号のリンクにしない
   formatDetection: { telephone: false },
 };

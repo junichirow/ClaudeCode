@@ -16,7 +16,7 @@ Python の小さな学習・実験用リポジトリ。アプリごとにサブ�
 - `horror_app/` — 静止画面の謎解きホラー「告白」（HTML/CSS/JS だけ、ビルド不要。Vercel の静的サイトとして公開、Root Directory `horror_app`）。遊び方・素材の差し替え・公開手順は `horror_app/README.md`
 - `hackslash_app/` — 見下ろし型ハック＆スラッシュ「クマクマファンタジー」（HTML/CSS/JS（Canvas）だけ、ビルド不要。Vercel の静的サイトとして公開する想定、Root Directory `hackslash_app`）。遊び方・数値の調整・素材の差し替え・公開手順は `hackslash_app/README.md`
 - `sleep_app/` — 自分専用の睡眠記録＋アラーム（Next.js App Router・TypeScript + Neon（`@neondatabase/serverless`）、Vercel で公開する想定、Root Directory `sleep_app`）。詳細と公開手順は `sleep_app/README.md`
-- `alcohol_app/` — 自分専用の飲酒量記録（Next.js App Router・TypeScript・Tailwind CSS 4。データは localStorage だけで、ログイン・DB・外部 API なし。Vercel で公開する想定、Root Directory `alcohol_app`）。詳細と公開手順は `alcohol_app/README.md`
+- `alcohol_app/` — 自分専用の飲酒量記録「飲酒ログ」（Next.js App Router・TypeScript・Tailwind CSS 4。データは localStorage だけで、ログイン・DB・外部 API なし。Vercel で公開する想定、Root Directory `alcohol_app`）。詳細と公開手順は `alcohol_app/README.md`
 - 2つのゲームは `.github/workflows/pages.yml` で `main` へのプッシュ時に GitHub Pages へ公開（`game_app` がサイトのトップ、`game2_app` が `/game2/`）
   - 公開アドレス：https://junichirow.github.io/ClaudeCode/ （シューティング）、https://junichirow.github.io/ClaudeCode/game2/ （クマクマ大冒険）
 
