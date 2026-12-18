@@ -213,29 +213,41 @@ h2 {
   font-weight: 600;
 }
 
-/* ---- 寝ている間：さらに暗く ---- */
+/* ---- 寝ている間：真っ暗に近く ----
+   光る点を減らすため、背景は真っ黒（有機 EL は黒いところが光らない）、文字は細く、
+   色は青い光の少ない暗い赤茶にしている。暗い部屋で目が慣れれば読める明るさ */
 .night {
+  --night-text: #3a2a1e;
+  --night-dim: #2a1f17;
   justify-content: center;
   background: #000;
 }
 .night .big-clock {
-  color: #5e5a50;
+  color: var(--night-text);
   font-size: 5.5rem;
+  font-weight: 200;
 }
 .night-info {
   text-align: center;
-  color: #5e5a50;
+  color: var(--night-dim);
   margin: 0;
 }
 .night .button {
-  background: #0b0b0b;
-  border-color: #222;
-  color: #6e6a60;
+  background: #000;
+  border-color: #1a130e;
+  color: var(--night-text);
+  font-weight: 400;
 }
+/* 「タップしてアラームを有効にする」は押してもらう必要があるので、少しだけ目立たせる */
 .night .button.primary {
-  background: #4a3418;
-  border-color: #4a3418;
-  color: #d8c4a0;
+  background: #1e140a;
+  border-color: #2e1f10;
+  color: #6a5034;
+}
+.night .warning,
+.night .error {
+  background: #0d0905;
+  color: #5a4630;
 }
 body:has(.night) {
   background: #000;
@@ -299,6 +311,17 @@ body:has(.night) {
   position: relative;
 }
 
+.sound-list {
+  display: flex;
+  flex-direction: column;
+}
+.sound-list .check {
+  min-height: 52px;
+}
+.sound-name {
+  overflow-wrap: anywhere;
+}
+
 /* ---- キャラクター（components/Buddy.tsx） ---- */
 .buddy {
   position: relative;
@@ -319,9 +342,9 @@ body:has(.night) {
   transform-origin: center;
   animation: buddy-blink 4s infinite;
 }
-/* 寝ている：夜の画面なので暗く。ゆっくり息をする */
+/* 寝ている：夜の画面なので、うっすら見える程度に暗く。ゆっくり息をする */
 .buddy-sleeping {
-  opacity: 0.45;
+  opacity: 0.12;
 }
 .buddy-sleeping .buddy-body {
   transform-origin: bottom center;

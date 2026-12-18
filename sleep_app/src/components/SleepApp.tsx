@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlarmPlayer } from "@/client/alarm";
 import { api } from "@/client/api";
-import { loadSound } from "@/client/soundStore";
+import { loadChoice, loadSound, saveChoice } from "@/client/soundStore";
+import type { SoundChoice } from "@/client/sounds";
 import { ScreenKeeper, type WakeLockStatus } from "@/client/wakeLock";
 import type { Settings, SleepRecord } from "@/lib/records";
 import { formatClock, formatDate, formatDuration, nextAlarmAt, sleepDuration } from "@/lib/time";
@@ -53,6 +54,7 @@ export default function SleepApp() {
   const [wakeStatus, setWakeStatus] = useState<WakeLockStatus>("off");
   const [wakeSupported, setWakeSupported] = useState(true);
   const [soundName, setSoundName] = useState<string | null>(null);
+  const [soundChoice, setSoundChoice] = useState<SoundChoice>("pipipi");
   const playerRef = useRef<AlarmPlayer | null>(null);
   const keeperRef = useRef<ScreenKeeper | null>(null);
 
@@ -63,7 +65,9 @@ export default function SleepApp() {
 
   // 最初に 1 回：音・Wake Lock の準備、データの読み込み
   useEffect(() => {
-    const player = new AlarmPlayer();
+    const choice = loadChoice();
+    const player = new AlarmPlayer(choice);
+    setSoundChoice(choice);
     const keeper = new ScreenKeeper(setWakeStatus);
     playerRef.current = player;
     keeperRef.current = keeper;
@@ -317,9 +321,15 @@ export default function SleepApp() {
           onSaved={setSettings}
           player={playerRef.current}
           soundName={soundName}
+          soundChoice={soundChoice}
           onSoundChanged={(name, blob) => {
             playerRef.current?.setCustomSound(blob);
             setSoundName(name);
+          }}
+          onChoiceChanged={(choice) => {
+            playerRef.current?.setChoice(choice);
+            saveChoice(choice);
+            setSoundChoice(choice);
           }}
           onLogout={logout}
         />

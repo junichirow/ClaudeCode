@@ -13,7 +13,8 @@
 - **アラーム**：設定した時刻（日本時間）に音を繰り返し鳴らす。小さい音から始めて、15 秒かけて 100% まで大きくする（`src/client/alarm.ts` の `START_VOLUME`・`FADE_SECONDS`）
   - 「おやすみ」を押すと、画面がスリープしないようにする（Screen Wake Lock）。対応していないブラウザでは注意を表示
   - 「おやすみ」を押したときに音の再生許可を取っておくので、ブラウザの自動再生の制限で鳴らない、ということを防ぐ
-- **好きな音**：設定で音声ファイル（mp3 など）を選ぶと、このスマホの中（IndexedDB）にだけ保存して使う。サーバーには送らない。無ければ標準の「ピピピッ」
+- **アラームの音**：標準の音（ピピピッ・チャイム・ベル・小鳥のさえずり・マリンバ）から選べる。どれも `src/client/sounds.ts` がその場で WAV を作る。選んだ音はこの端末の localStorage（`sleep-alarm-sound`）に置く
+- **好きな音**：設定で音声ファイル（mp3 など）を選ぶと、このスマホの中（IndexedDB）にだけ保存して使う。サーバーには送らない
 - **キャラクター**：ドット絵のオリジナルキャラ（`src/components/Buddy.tsx`）。起きている＝にこにこ、寝ている＝ナイトキャップで Zzz、鳴っている＝ぴょんぴょん跳ねる
 - **アプリとして追加（PWA）**：Mac の Chrome・Edge ならアドレスバーの右の「インストール」ボタン（またはメニューの「キャスト、保存、共有」→「ページをアプリとしてインストール」）、Android の Chrome ならメニューの「ホーム画面に追加」→「インストール」で、アプリのように独立した窓で開ける。アイコンはキャラクターの寝ている姿。デスクトップで使うときは、Mac がスリープすると鳴らないのでふたを閉じない
 - **スヌーズ**：音を止めて、設定の分数（はじめは 10 分）後にまた鳴らす。「止める」で完全に止めて起床時刻を記録
@@ -38,10 +39,10 @@ src/lib/db.ts                 Neon への接続
 src/lib/time.ts               日本時間の表示・睡眠時間・次のアラーム時刻の計算
 src/components/SleepApp.tsx   画面全体（起きている／寝ている／鳴っている）
 src/client/alarm.ts           アラームの音（再生許可の取り方・だんだん大きくする音量もここ）
-src/client/beepWav.ts         標準の音「ピピピッ」の WAV をその場で作る
+src/client/sounds.ts          標準の音（何種類か）の WAV をその場で作る
 src/components/Buddy.tsx      ドット絵のキャラクター
 src/client/wakeLock.ts        画面のスリープを止める
-src/client/soundStore.ts      好きな音を IndexedDB に保存
+src/client/soundStore.ts      好きな音を IndexedDB に、どの音を使うかを localStorage に保存
 tests/                        テスト（vitest）
 ```
 

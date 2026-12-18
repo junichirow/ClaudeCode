@@ -1,13 +1,13 @@
 // アラームの音。
-// - 音は <audio loop> で繰り返し流す。好きな音が登録されていればそれを、無ければ
-//   「ピピピッ」の WAV（beepWav.ts）をその場で作って流す。
+// - 音は <audio loop> で繰り返し流す。選んだ標準の音（sounds.ts がその場で WAV を作る）か、
+//   登録した好きな音を流す。
 //   Web Audio（AudioContext）だけで鳴らしていたときはマナーモードで鳴らないことがあったので、
 //   Android で「メディアの音」として素直に扱われる <audio> を使う。
 //   <audio> が再生できなかったときだけ、予備として Web Audio で「ピピピッ」を合成する
 // - 鳴らし始めは小さい音で、FADE_SECONDS かけて 100% まで大きくする
 // ブラウザは「タップしていないのに音を出す」ことを止めるので、
 // 「おやすみ」を押したときに unlock() を呼んで、先に再生の許可を取っておく。
-import { makeBeepWav } from "./beepWav";
+import { DEFAULT_PRESET, isPresetId, makePresetWav, type PresetId, type SoundChoice } from "./sounds";
 
 /** 鳴らし始めの音量（0〜1） */
 export const START_VOLUME = 0.2;
@@ -26,29 +26,35 @@ export function fadeVolume(elapsedMs: number): number {
 export class AlarmPlayer {
   private context: AudioContext | null = null;
   private audio: HTMLAudioElement;
-  private beepUrl: string;
+  private presetUrls = new Map<PresetId, string>();
   private customUrl: string | null = null;
+  private choice: SoundChoice;
   private beepTimer: ReturnType<typeof setInterval> | null = null;
   private beepGain: GainNode | null = null;
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
   private vibrateTimer: ReturnType<typeof setInterval> | null = null;
   private playing = false;
 
-  constructor() {
-    this.beepUrl = URL.createObjectURL(new Blob([makeBeepWav().buffer as ArrayBuffer], { type: "audio/wav" }));
-    this.audio = this.makeAudio(this.beepUrl);
+  constructor(choice: SoundChoice = DEFAULT_PRESET) {
+    this.choice = choice;
+    this.audio = new Audio(this.currentUrl());
+    this.audio.loop = true;
+    this.audio.preload = "auto";
   }
 
-  /** 好きな音を設定する（null で標準の音に戻す） */
+  /** 登録した好きな音を設定する（null で消す）。鳴らすのは選んでいる音が "custom" のときだけ */
   setCustomSound(blob: Blob | null): void {
     this.stop();
     if (this.customUrl) URL.revokeObjectURL(this.customUrl);
     this.customUrl = blob ? URL.createObjectURL(blob) : null;
-    this.audio = this.makeAudio(this.customUrl ?? this.beepUrl);
+    this.reload();
   }
 
-  get hasCustomSound(): boolean {
-    return this.customUrl !== null;
+  /** 鳴らす音を選ぶ。"custom" で好きな音が無ければ標準の音にする */
+  setChoice(choice: SoundChoice): void {
+    this.stop();
+    this.choice = choice;
+    this.reload();
   }
 
   /**
@@ -132,11 +138,23 @@ export class AlarmPlayer {
     return this.playing;
   }
 
-  private makeAudio(url: string): HTMLAudioElement {
-    const audio = new Audio(url);
-    audio.loop = true;
-    audio.preload = "auto";
-    return audio;
+  private currentUrl(): string {
+    if (this.choice === "custom" && this.customUrl) return this.customUrl;
+    const id = isPresetId(this.choice) ? this.choice : DEFAULT_PRESET;
+    let url = this.presetUrls.get(id);
+    if (!url) {
+      url = URL.createObjectURL(new Blob([makePresetWav(id).buffer as ArrayBuffer], { type: "audio/wav" }));
+      this.presetUrls.set(id, url);
+    }
+    return url;
+  }
+
+  /** 音を入れ替える。unlock() で取った再生の許可を失わないよう、<audio> は作り直さず src だけ変える */
+  private reload(): void {
+    const url = this.currentUrl();
+    if (this.audio.src === url) return;
+    this.audio.src = url;
+    this.audio.load();
   }
 
   private getContext(): AudioContext | null {

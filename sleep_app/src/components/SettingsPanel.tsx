@@ -5,6 +5,7 @@ import { useState, type ChangeEvent } from "react";
 import { api } from "@/client/api";
 import type { AlarmPlayer } from "@/client/alarm";
 import { deleteSound, saveSound } from "@/client/soundStore";
+import { DEFAULT_PRESET, SOUND_PRESETS, type SoundChoice } from "@/client/sounds";
 import type { Settings } from "@/lib/records";
 
 const MAX_SOUND_BYTES = 30 * 1024 * 1024; // 30MB
@@ -14,11 +15,22 @@ type Props = {
   onSaved: (settings: Settings) => void;
   player: AlarmPlayer;
   soundName: string | null;
+  soundChoice: SoundChoice;
   onSoundChanged: (name: string | null, blob: Blob | null) => void;
+  onChoiceChanged: (choice: SoundChoice) => void;
   onLogout: () => void;
 };
 
-export default function SettingsPanel({ settings, onSaved, player, soundName, onSoundChanged, onLogout }: Props) {
+export default function SettingsPanel({
+  settings,
+  onSaved,
+  player,
+  soundName,
+  soundChoice,
+  onSoundChanged,
+  onChoiceChanged,
+  onLogout,
+}: Props) {
   const [alarmTime, setAlarmTime] = useState(settings.alarmTime);
   const [alarmEnabled, setAlarmEnabled] = useState(settings.alarmEnabled);
   const [snooze, setSnooze] = useState(String(settings.snoozeMinutes));
@@ -68,6 +80,7 @@ export default function SettingsPanel({ settings, onSaved, player, soundName, on
       stopPreview();
       await saveSound({ name: file.name, blob: file });
       onSoundChanged(file.name, file);
+      onChoiceChanged("custom");
       setMessage("アラームの音を登録しました");
     } catch {
       setError("音を保存できませんでした");
@@ -79,10 +92,17 @@ export default function SettingsPanel({ settings, onSaved, player, soundName, on
     try {
       await deleteSound();
       onSoundChanged(null, null);
-      setMessage("標準の音に戻しました");
+      if (soundChoice === "custom") onChoiceChanged(DEFAULT_PRESET);
+      setMessage("登録した音を削除しました");
     } catch {
       setError("削除できませんでした");
     }
+  }
+
+  /** 音を選ぶ。ためしに鳴らしている最中なら、新しい音で鳴らし直す */
+  function choose(choice: SoundChoice) {
+    onChoiceChanged(choice); // ここで今の音は止まる
+    if (previewing) player.start(false);
   }
 
   function startPreview() {
@@ -126,15 +146,30 @@ export default function SettingsPanel({ settings, onSaved, player, soundName, on
 
       <section className="card stack">
         <h2>アラームの音</h2>
-        <p className="muted">
-          今の音：<strong>{soundName ?? "標準の音（ピピピッ）"}</strong>
-          <br />
-          音のファイルはこのスマホの中にだけ保存され、サーバーには送りません。
-        </p>
-        <label className="button file-button">
-          音のファイルを選ぶ
-          <input type="file" accept="audio/*" onChange={chooseFile} hidden />
-        </label>
+        <div className="sound-list" role="radiogroup" aria-label="アラームの音">
+          {SOUND_PRESETS.map((preset) => (
+            <label className="check" key={preset.id}>
+              <input
+                type="radio"
+                name="alarm-sound"
+                checked={soundChoice === preset.id}
+                onChange={() => choose(preset.id)}
+              />
+              <span>{preset.label}</span>
+            </label>
+          ))}
+          {soundName && (
+            <label className="check">
+              <input
+                type="radio"
+                name="alarm-sound"
+                checked={soundChoice === "custom"}
+                onChange={() => choose("custom")}
+              />
+              <span className="sound-name">登録した音：{soundName}</span>
+            </label>
+          )}
+        </div>
         {previewing ? (
           <button className="button" type="button" onClick={stopPreview}>
             ■ 止める
@@ -144,9 +179,16 @@ export default function SettingsPanel({ settings, onSaved, player, soundName, on
             ▶ ためしに鳴らす
           </button>
         )}
+        <p className="muted">
+          好きな音のファイル（mp3 など）も使えます。このスマホの中にだけ保存され、サーバーには送りません。
+        </p>
+        <label className="button file-button">
+          {soundName ? "別の音のファイルを選ぶ" : "音のファイルを選ぶ"}
+          <input type="file" accept="audio/*" onChange={chooseFile} hidden />
+        </label>
         {soundName && (
           <button className="button danger" type="button" onClick={removeSound}>
-            標準の音に戻す
+            登録した音を削除する
           </button>
         )}
       </section>

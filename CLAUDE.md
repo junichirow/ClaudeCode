@@ -152,7 +152,7 @@ cd alcohol_app && npm run build           # 型チェックとビルド
 ## sleep_app の構成
 
 - 寝ている間はページを開いたまま画面をつけっぱなしにする前提。アラームはブラウザの中（`setInterval` で毎秒 `Date.now() >= 鳴らす時刻` を判定）で鳴らし、プッシュ通知は使わない。鳴らす時刻は localStorage（`sleep-alarm-at`）に置き、再読み込みしても続きから鳴る（ただし音の許可を取り直すタップが要る）
-- 音は `src/client/alarm.ts`。「おやすみ」のタップの中で await より前に `unlock()` を呼んで再生許可を取る。音は必ず `<audio loop>` で流す（Web Audio だけだとマナーモードで鳴らないことがあった）。好きな音は IndexedDB（`src/client/soundStore.ts`、サーバーに送らない）、無ければ `beepWav.ts` が作るピピピッの WAV。`<audio>` が失敗したときだけ Web Audio で合成する
+- 音は `src/client/alarm.ts`。「おやすみ」のタップの中で await より前に `unlock()` を呼んで再生許可を取る。音は必ず `<audio loop>` で流す（Web Audio だけだとマナーモードで鳴らないことがあった）。標準の音は `src/client/sounds.ts` が数種類の WAV をその場で作る（足すときは `SOUND_PRESETS` に足す。最初と最後を無音にしてループのつなぎ目で鳴らないようにする）。好きな音は IndexedDB（`src/client/soundStore.ts`、サーバーに送らない）。どれを鳴らすかは localStorage（`sleep-alarm-sound`、`"custom"` で好きな音）。`<audio>` が失敗したときだけ Web Audio で合成する
 - アラームは `fadeVolume()` で 15 秒かけて 20% → 100%（指数カーブ）。設定の「ためしに鳴らす」は `start(false)` で最初から 100%
 - キャラクターは `src/components/Buddy.tsx`（16×16 の文字の地図で描くオリジナルのドット絵。`awake`・`sleeping`・`ringing`）
 - 画面のスリープ止めは `src/client/wakeLock.ts`（setlist_app の `keep-awake.js` と同じく、戻ったとき・タップのたびにかけ直す）
