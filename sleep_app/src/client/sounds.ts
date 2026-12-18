@@ -8,7 +8,7 @@ const SAMPLE_RATE = 22050;
 // 音の出だしと終わりをなめらかにする長さ（秒）。プツッという音を防ぐ
 const EDGE = 0.008;
 
-export type PresetId = "pipipi" | "chime" | "bell" | "birds" | "marimba";
+export type PresetId = "pipipi" | "pipipi-fast" | "pipipi-slow" | "chime" | "bell" | "birds" | "marimba";
 /** 選んでいる音。"custom" は登録した好きな音 */
 export type SoundChoice = PresetId | "custom";
 
@@ -40,16 +40,24 @@ function decay(t: number, start: number, tau: number, length: number): number {
 
 const sine = (frequency: number, t: number) => Math.sin(2 * Math.PI * frequency * t);
 
-// ピピピッ：880Hz の四角い波を 3 回
-const PIPIPI_STARTS = [0, 0.18, 0.36];
-function pipipi(t: number): number {
-  let value = 0;
-  for (const start of PIPIPI_STARTS) {
-    const envelope = edges(t - start, 0.12);
-    if (envelope > 0) value = (sine(880, t) >= 0 ? 1 : -1) * envelope;
-  }
-  return value;
+/** 電子音（四角い波）を starts 秒から length 秒ずつ鳴らす音を作る */
+function beeps(frequency: number, starts: number[], length: number): (t: number) => number {
+  return (t) => {
+    let value = 0;
+    for (const start of starts) {
+      const envelope = edges(t - start, length);
+      if (envelope > 0) value = (sine(frequency, t) >= 0 ? 1 : -1) * envelope;
+    }
+    return value;
+  };
 }
+
+// ピピピッ：880Hz を 3 回
+const pipipi = beeps(880, [0, 0.18, 0.36], 0.12);
+// ピピピピッ：高い 1320Hz を 4 回、短く速く（目覚まし時計の電子音のような、せかす感じ）
+const pipipiFast = beeps(1320, [0, 0.1, 0.2, 0.3], 0.06);
+// ピッ・ピッ：低い 660Hz を長めに 2 回、ゆっくり（耳にきつくない）
+const pipipiSlow = beeps(660, [0, 0.45], 0.25);
 
 // チャイム：「ピン（ミ）・ポーン（ド）」と余韻
 function chime(t: number): number {
@@ -108,6 +116,8 @@ function marimba(t: number): number {
 
 export const SOUND_PRESETS: readonly Preset[] = [
   { id: "pipipi", label: "ピピピッ", seconds: 1, peak: 0.5, sample: pipipi },
+  { id: "pipipi-fast", label: "ピピピピッ（高め・速い）", seconds: 0.8, peak: 0.45, sample: pipipiFast },
+  { id: "pipipi-slow", label: "ピッ・ピッ（低め・ゆっくり）", seconds: 1.4, peak: 0.5, sample: pipipiSlow },
   { id: "chime", label: "チャイム", seconds: 2.4, peak: 0.85, sample: chime },
   { id: "bell", label: "ベル（ジリリリ）", seconds: 2, peak: 0.7, sample: bell },
   { id: "birds", label: "小鳥のさえずり", seconds: 2.2, peak: 0.85, sample: birds },
