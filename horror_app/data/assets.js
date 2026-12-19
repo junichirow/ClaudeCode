@@ -59,22 +59,22 @@ window.ASSET_LIST = {
 
   sounds: {
     // ---- びっくり演出 ----
-    door_slam:  { file: "door_slam.mp3",  label: "昇降口の扉が閉まる大きな音（びっくり1）" },
-    stall_bang: { file: "stall_bang.mp3", label: "トイレの個室を開けた瞬間の大きな音（びっくり2）" },
-    noise:      { file: "noise.mp3",      label: "スピーカーからの大音量のノイズ（びっくり3）" },
-    hit:        { file: "hit.mp3",        label: "家庭科室で突然暗転するときの音（びっくり4）" },
+    door_slam:  { file: "door_slam.m4a",  label: "昇降口の扉が閉まる大きな音（びっくり1）" },
+    stall_bang: { file: "stall_bang.m4a", label: "トイレの個室を開けた瞬間の大きな音（びっくり2）" },
+    noise:      { file: "noise.m4a",      label: "スピーカーからの大音量のノイズ（びっくり3）" },
+    hit:        { file: "hit.m4a",        label: "家庭科室で突然暗転するときの音（びっくり4）" },
     // ---- 効果音 ----
-    stab:       { file: "stab.mp3",       label: "刺される音（暗転中）" },
-    knife:      { file: "knife.mp3",      label: "ゲームオーバー（包丁の刃先）" },
-    pickup:     { file: "pickup.mp3",     label: "アイテムを手に入れた" },
-    unlock:     { file: "unlock.mp3",     label: "鍵が開く" },
-    locked:     { file: "locked.mp3",     label: "扉が開かない（ガチャガチャ）" },
-    door_open:  { file: "door_open.mp3",  label: "扉がきしんで開く" },
-    select:     { file: "select.mp3",     label: "ボタンを押したときの小さな音" },
+    stab:       { file: "stab.m4a",       label: "刺される音（暗転中）" },
+    knife:      { file: "knife.m4a",      label: "ゲームオーバー（包丁の刃先）" },
+    pickup:     { file: "pickup.m4a",     label: "アイテムを手に入れた" },
+    unlock:     { file: "unlock.m4a",     label: "鍵が開く" },
+    locked:     { file: "locked.m4a",     label: "扉が開かない（ガチャガチャ）" },
+    door_open:  { file: "door_open.m4a",  label: "扉がきしんで開く" },
+    select:     { file: "select.m4a",     label: "ボタンを押したときの小さな音" },
     // ---- くり返し鳴る音（ループ） ----
-    ambient:    { file: "ambient.mp3",    label: "夜の校舎の環境音（ずっと流れる）" },
-    footsteps:  { file: "footsteps.mp3",  label: "近づいてくる足音" },
-    heartbeat:  { file: "heartbeat.mp3",  label: "心臓の音（隠れているとき）" },
-    phone:      { file: "phone.mp3",      label: "スマホの振動（エンディング）" },
+    ambient:    { file: "ambient.wav",    label: "夜の校舎の環境音（ずっと流れる）" },
+    footsteps:  { file: "footsteps.wav",  label: "近づいてくる足音" },
+    heartbeat:  { file: "heartbeat.wav",  label: "心臓の音（隠れているとき）" },
+    phone:      { file: "phone.wav",      label: "スマホの振動（エンディング）" },
   },
 };
