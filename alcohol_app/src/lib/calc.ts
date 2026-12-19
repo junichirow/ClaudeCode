@@ -49,7 +49,11 @@ export function groupByDay(records: readonly DrinkRecord[]): DayGroup[] {
     if (group) group.push(record);
     else groups.set(key, [record]);
   }
-  return [...groups].map(([key, list]) => ({ key, records: list, totals: sumRecords(list) }));
+  return [...groups].map(([key, list]) => ({
+    key,
+    records: list,
+    totals: sumRecords(list),
+  }));
 }
 
 export function totalsOfDay(records: readonly DrinkRecord[], key: string): Totals {
@@ -60,20 +64,27 @@ export type WeekSummary = {
   /** 月曜から日曜まで */
   days: { key: string; alcohol: number }[];
   alcohol: number;
+  kcal: number;
+  /** 杯数 */
+  count: number;
   /** 飲まなかった日の数 */
   dryDays: number;
 };
 
 /**
- * today を含む週の集計。
+ * day を含む週の集計（day を省くと今週）。
  * 飲まなかった日は、昨日までの終わった日だけを数える（今日とこの先は含めない）。
  * 使い始める前の日も数えない。ただし、それより前の記録を足したときはその日から数える。
  * 度数 0%（ノンアルコール）だけの日は、飲まなかった日とする。
  */
-export function summarizeWeek(data: Pick<AppData, "records" | "startedOn">, today: string): WeekSummary {
+export function summarizeWeek(
+  data: Pick<AppData, "records" | "startedOn">,
+  today: string,
+  day: string = today,
+): WeekSummary {
   let firstDay = data.startedOn;
   const drankOn = new Set<string>();
-  const byDay = new Map<string, DrinkRecord[]>(weekDays(today).map((key) => [key, []]));
+  const byDay = new Map<string, DrinkRecord[]>(weekDays(day).map((key) => [key, []]));
 
   for (const record of data.records) {
     const key = dateKey(record.at);
@@ -82,9 +93,15 @@ export function summarizeWeek(data: Pick<AppData, "records" | "startedOn">, toda
     byDay.get(key)?.push(record);
   }
 
-  const days = [...byDay].map(([key, records]) => ({ key, alcohol: sumRecords(records).alcohol }));
+  const totals = [...byDay].map(([key, records]) => ({
+    key,
+    ...sumRecords(records),
+  }));
+  const days = totals.map(({ key, alcohol }) => ({ key, alcohol }));
   return {
     days,
+    kcal: totals.reduce((sum, d) => sum + d.kcal, 0),
+    count: totals.reduce((sum, d) => sum + d.count, 0),
     alcohol: roundTo(
       days.reduce((sum, d) => sum + d.alcohol, 0),
       1,

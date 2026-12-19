@@ -89,3 +89,25 @@ describe("週の集計", () => {
     expect(summarizeWeek({ records, startedOn }, "2026-12-15").dryDays).toBe(1);
   });
 });
+
+describe("ほかの週の集計", () => {
+  const startedOn = "2026-12-01";
+
+  it("day を含む週の合計を出す", () => {
+    const records = [
+      makeRecord(beer, at("2026-12-08T20:00")),
+      makeRecord(chuhai, at("2026-12-13T20:00")),
+      makeRecord(beer, at("2026-12-15T20:00")), // 次の週なので含めない
+    ];
+    const week = summarizeWeek({ records, startedOn }, "2026-12-17", "2026-12-10");
+    expect(week.days[0].key).toBe("2026-12-07");
+    expect(week.alcohol).toBe(33.6);
+    expect(week.kcal).toBe(317);
+    expect(week.count).toBe(2);
+  });
+
+  it("終わった週は、飲まなかった日を 7 日とも数える", () => {
+    const records = [makeRecord(beer, at("2026-12-08T20:00"))];
+    expect(summarizeWeek({ records, startedOn }, "2026-12-17", "2026-12-10").dryDays).toBe(6);
+  });
+});
