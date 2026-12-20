@@ -60,6 +60,7 @@ function startApp() {
   const TRACK_COUNT = 4;
   const SETTINGS_KEY = "mtr4-settings";
   const MAX_REC_SEC = 600; // 1 テイク最大 10 分（メモリを使いすぎないように）
+  const MIC_SETTLE_MS = 700; // マイクを開いたあと、Bluetooth のモード切り替えが落ち着くのを待つ時間
   const METERS = {
     "2/4": { beats: 2 },
     "3/4": { beats: 3 },
@@ -392,32 +393,106 @@ function startApp() {
   let onChunk = null; // 録音係からのデータを受け取る関数（録音中・測定中だけ）
   let onStopped = null;
 
+  // 音の出口（AudioContext）と、それにつながる音量のつまみ一式を作る
+  function buildContext() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error("このブラウザは Web Audio に対応していません");
+    const c = new AC({ latencyHint: "interactive" });
+    const m = c.createGain();
+    m.gain.value = settings.masterVol;
+    m.connect(c.destination);
+    const g = c.createGain();
+    g.gain.value = settings.metroVol;
+    g.connect(c.destination);
+    const gains = tracks.map((t) => {
+      const tg = c.createGain();
+      tg.gain.value = t.volume;
+      tg.connect(m);
+      return tg;
+    });
+    // iPhone などはタップの直後でないと音を出す許可が出ないので、await より前に resume する
+    c.resume().catch(() => {});
+    return { ctx: c, master: m, metroGain: g, gains, recNode: null };
+  }
+  function currentContext() {
+    return { ctx, master, metroGain, gains: tracks.map((t) => t.gain), recNode };
+  }
+  function useContext(b) {
+    ctx = b.ctx;
+    master = b.master;
+    metroGain = b.metroGain;
+    recNode = b.recNode;
+    tracks.forEach((t, i) => {
+      t.gain = b.gains[i];
+      t.buffer = null; // 再生用の作り置きは、新しい出口で作り直す
+    });
+    showLatencyInfo();
+  }
+  function closeContext(b) {
+    if (b && b.ctx) b.ctx.close().catch(() => {});
+  }
+
+  // Bluetooth のヘッドホンは、マイクを開く・閉じると「音楽用」と「通話用」のモードが切り替わる。
+  // そのとき古い音の出口が置いていかれて無音になることがある（Android の Chrome で起きた）ので、
+  // 切り替わったかもしれないときは、次に鳴らす前に音の出口を作り直す。
+  let ctxStale = false;
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener("devicechange", () => { ctxStale = true; });
+  }
+
   async function ensureContext() {
     if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) throw new Error("このブラウザは Web Audio に対応していません");
-      ctx = new AC({ latencyHint: "interactive" });
-      master = ctx.createGain();
-      master.gain.value = settings.masterVol;
-      master.connect(ctx.destination);
-      metroGain = ctx.createGain();
-      metroGain.gain.value = settings.metroVol;
-      metroGain.connect(ctx.destination);
-      for (const t of tracks) {
-        t.gain = ctx.createGain();
-        t.gain.gain.value = t.volume;
-        t.gain.connect(master);
-      }
-      // iPhone などはタップの直後でないと音を出す許可が出ないので、await より前に resume する
-      ctx.resume().catch(() => {});
-      showLatencyInfo();
+      useContext(buildContext());
+      ctxStale = false;
+    } else if (ctxStale && !micStream) {
+      // ボタンを押した直後（await の前）に作り直すので、iPhone でも新しい出口を動かせる
+      const old = currentContext();
+      useContext(buildContext());
+      closeContext(old);
+      ctxStale = false;
     }
     if (ctx.state !== "running") await ctx.resume();
   }
 
+  // 出口が動き出すまで待つ（ms 以内に動かなければ false）
+  function waitRunning(c, ms) {
+    if (c.state === "running") return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const done = (ok) => {
+        clearTimeout(timer);
+        c.removeEventListener("statechange", onChange);
+        resolve(ok);
+      };
+      const onChange = () => { if (c.state === "running") done(true); };
+      const timer = setTimeout(() => done(c.state === "running"), ms);
+      c.addEventListener("statechange", onChange);
+      c.resume().catch(() => {});
+    });
+  }
+
+  // マイクを開いたあと、モードの切り替えが落ち着いてから音の出口を作り直す。
+  // 新しい出口が動かなければ（iPhone はタップの直後でないと動かせない）、前の出口をそのまま使う。
+  async function renewContextAfterMic(freshMic) {
+    if (!freshMic && !ctxStale) return;
+    if (freshMic) await new Promise((r) => setTimeout(r, MIC_SETTLE_MS));
+    let fresh;
+    try {
+      fresh = buildContext();
+    } catch (_) {
+      return;
+    }
+    if (await waitRunning(fresh.ctx, 600)) {
+      const old = currentContext();
+      useContext(fresh);
+      closeContext(old);
+      ctxStale = false;
+    } else {
+      closeContext(fresh);
+    }
+  }
+
   // 録音係（AudioWorklet）を用意する。録音と自動測定のときだけ使う
   async function ensureRecorder() {
-    await ensureContext();
     if (!recNode) {
       if (!ctx.audioWorklet) throw new Error("このブラウザは AudioWorklet に対応していません（https か localhost で開いているか確認してください）");
       await ctx.audioWorklet.addModule("app.js");
@@ -439,13 +514,22 @@ function startApp() {
       recNode.connect(sink);
       sink.connect(ctx.destination);
     }
+    // マイクを今の出口の録音係につなぐ（出口を作り直したら、つなぎ直す）
+    if (micStream && (!micSource || micSource.context !== ctx)) {
+      if (micSource) {
+        try { micSource.disconnect(); } catch (_) { /* すでに外れている */ }
+      }
+      micSource = ctx.createMediaStreamSource(micStream);
+      micSource.connect(recNode);
+    }
   }
 
   // マイクを開く。同時に 2 か所から呼ばれても、開くのは 1 回だけにする（2 本開いて片方が閉じ忘れになるのを防ぐ）
   let micOpening = null;
+  // 新しく開いたときは true を返す
   function ensureMic() {
-    if (micStream && micStream.getAudioTracks().some((tr) => tr.readyState === "live")) return Promise.resolve();
-    if (!micOpening) micOpening = openMic().finally(() => { micOpening = null; });
+    if (micStream && micStream.getAudioTracks().some((tr) => tr.readyState === "live")) return Promise.resolve(false);
+    if (!micOpening) micOpening = openMic().then(() => true).finally(() => { micOpening = null; });
     return micOpening;
   }
   async function openMic() {
@@ -467,8 +551,6 @@ function startApp() {
       if (e && e.name === "NotFoundError") throw new Error("マイクが見つかりません");
       throw new Error("マイクを開けませんでした：" + (e && e.message ? e.message : e));
     }
-    micSource = ctx.createMediaStreamSource(micStream);
-    micSource.connect(recNode);
   }
 
   function releaseMic() {
@@ -479,6 +561,7 @@ function startApp() {
     if (micStream) {
       for (const tr of micStream.getTracks()) tr.stop();
       micStream = null;
+      ctxStale = true; // マイクを閉じると Bluetooth のモードが戻るので、次に鳴らす前に出口を作り直す
     }
   }
 
@@ -621,13 +704,19 @@ function startApp() {
     return longest;
   }
 
+  // 再生・録音・測定の準備中（音の出口やマイクを用意している間）は、ほかの操作を受け付けない
+  let preparing = false;
+
   async function play() {
-    if (mode !== "idle") return;
+    if (mode !== "idle" || preparing) return;
+    preparing = true;
     try {
       await ensureContext();
     } catch (e) {
       setStatus(e.message, true);
       return;
+    } finally {
+      preparing = false;
     }
     if (mode !== "idle") return;
     t0 = ctx.currentTime + 0.1;
@@ -642,15 +731,22 @@ function startApp() {
   }
 
   async function startRecording(t) {
-    if (mode !== "idle") return;
+    if (mode !== "idle" || preparing) return;
     if (t.data && t.data.length > 0 && !confirm("トラック " + (t.id + 1) + " にはすでに録音があります。上書きしますか？")) return;
+    if (preparing) return;
+    preparing = true;
+    setStatus("マイクを準備しています…");
     try {
+      await ensureContext();
+      const freshMic = await ensureMic();
+      await renewContextAfterMic(freshMic);
       await ensureRecorder();
-      await ensureMic();
     } catch (e) {
       releaseMicIfUnused();
       setStatus(e.message, true);
       return;
+    } finally {
+      preparing = false;
     }
     if (mode !== "idle") {
       releaseMicIfUnused();
@@ -990,14 +1086,19 @@ function startApp() {
   // ===== ⑦ ズレの自動測定 =====
   // スピーカーからクリックを 4 回鳴らし、マイクに戻ってくるまでの時間を測って中央値を使う。
   async function measureLatency() {
-    if (mode !== "idle") return;
+    if (mode !== "idle" || preparing) return;
+    preparing = true;
     try {
+      await ensureContext();
+      const freshMic = await ensureMic();
+      await renewContextAfterMic(freshMic);
       await ensureRecorder();
-      await ensureMic();
     } catch (e) {
       releaseMicIfUnused();
       setStatus(e.message, true);
       return;
+    } finally {
+      preparing = false;
     }
     if (mode !== "idle") {
       releaseMicIfUnused();
