@@ -441,8 +441,14 @@ function startApp() {
     }
   }
 
-  async function ensureMic() {
-    if (micStream && micStream.getAudioTracks().some((tr) => tr.readyState === "live")) return;
+  // マイクを開く。同時に 2 か所から呼ばれても、開くのは 1 回だけにする（2 本開いて片方が閉じ忘れになるのを防ぐ）
+  let micOpening = null;
+  function ensureMic() {
+    if (micStream && micStream.getAudioTracks().some((tr) => tr.readyState === "live")) return Promise.resolve();
+    if (!micOpening) micOpening = openMic().finally(() => { micOpening = null; });
+    return micOpening;
+  }
+  async function openMic() {
     releaseMic(); // 切れたマイクが残っていれば外してから開き直す
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       throw new Error("マイクが使えません（https か localhost で開いているか確認してください）");
@@ -474,6 +480,11 @@ function startApp() {
       for (const tr of micStream.getTracks()) tr.stop();
       micStream = null;
     }
+  }
+
+  // 準備中に別の操作が先に録音・測定を始めていたら、そのマイクは閉じない
+  function releaseMicIfUnused() {
+    if (mode !== "recording" && mode !== "measuring") releaseMic();
   }
 
   // 録音係に止まってもらい、残りのデータを受け取りきるまで待つ
@@ -637,10 +648,14 @@ function startApp() {
       await ensureRecorder();
       await ensureMic();
     } catch (e) {
+      releaseMicIfUnused();
       setStatus(e.message, true);
       return;
     }
-    if (mode !== "idle") return;
+    if (mode !== "idle") {
+      releaseMicIfUnused();
+      return;
+    }
 
     const now = ctx.currentTime + 0.15;
     const bar = beatSec() * beatsPerBar();
@@ -715,6 +730,7 @@ function startApp() {
       if (mode === "recording") {
         await stopCapture();
         onChunk = null;
+        releaseMic(); // 録音のたびにマイクを閉じる（使っていない間、マイク使用中の表示が消える）
         const t = recTrack;
         const r = rec;
         recTrack = null;
@@ -979,10 +995,14 @@ function startApp() {
       await ensureRecorder();
       await ensureMic();
     } catch (e) {
+      releaseMicIfUnused();
       setStatus(e.message, true);
       return;
     }
-    if (mode !== "idle") return;
+    if (mode !== "idle") {
+      releaseMicIfUnused();
+      return;
+    }
     setMode("measuring");
     el.measureResult.textContent = "測定中…（静かにしてください）";
     const sr = ctx.sampleRate;
@@ -1022,6 +1042,7 @@ function startApp() {
     await new Promise((r) => setTimeout(r, (start - ctx.currentTime + total) * 1000));
     await stopCapture();
     onChunk = null;
+    releaseMic();
     out.disconnect();
 
     // 雑音の大きさ（1 回目のクリックより前の部分）

@@ -158,6 +158,7 @@ cd alcohol_app && npm run build           # 型チェックとビルド
 - 保存：IndexedDB `mtr4`（`tracks` 設定、`audio` 録音の Float32Array、`kv` メモ、`attachments` 写真・動画の Blob）、localStorage `mtr4-settings`（メトロノーム・補正・全体音量）。読むときは形を確かめる
 - スマホ向け（幅 700px 以下）：再生バー（`.transport-bar`）を画面の下に固定し、メモの入力中は `body.typing` で隠す。メトロノーム・ズレ補正は `<details>` で、見出しの横に今の設定（`updateSummaries()`、`saveSettings()` のたびに更新）。スマホではメトロノームを閉じて開く。`visibilitychange` で隠れたら再生・録音を止める（録音はそこまで保存）
 - ホーム画面に追加できる（PWA）：`manifest.webmanifest`、`sw.js`、`icons/`（`icon.svg` が元。PNG は Chrome のヘッドレスで描き出した）。`sw.js` は自分のサイトの GET をネット優先（4 秒で返らなければ保存分）で返し、取れたら保存し直すので、ファイルを変えても番号を上げなくてよい。ファイルを足したら `sw.js` の `FILES` にも足す。Worklet が読む `app.js` も同じく保存分から出せるので、オフラインでも録音できる
+- マイクは録音・自動測定のあいだだけ開き、終わるたびに `releaseMic()` で閉じる。`ensureMic()` は開いている途中の Promise を共有して二重に開かない。始められなかったときは `releaseMicIfUnused()`（録音中・測定中なら閉じない）
 - 自動測定は、中央値から ±20ms に 3 回以上そろわなければ設定しない（周りの規則的な音を取り違えるため）
 - 音声入力（Web Speech API）は声がブラウザの提供元に送られるので、画面と README に注意書きがある。始めるときは録音用のマイクを閉じる（取り合い防止）
 - `vercel.json` の CSP は `script-src 'self'`、画像・動画は `blob:` を許可。`Permissions-Policy` でマイク・カメラを自分のサイトだけに許可。インラインの `<script>` や `style=` を HTML に書かない（JS から `el.style` を変えるのは可）
