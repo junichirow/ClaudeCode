@@ -39,6 +39,18 @@
         <span>全体の音量 <output id="master-vol-out">80%</output></span>
         <input type="range" id="master-vol" min="0" max="100" step="1" value="80">
       </label>
+      <div class="row wrap output-row">
+        <label class="field">
+          <span>音の出し方</span>
+          <select id="output-mode">
+            <option value="playback">安定（Bluetooth 向け）</option>
+            <option value="balanced">標準</option>
+            <option value="interactive">低遅延（有線向け）</option>
+          </select>
+        </label>
+        <button type="button" id="sound-test" class="btn btn-small">🔊 音のテスト</button>
+      </div>
+      <p class="note">Bluetooth のイヤホンで音が出ないときは「安定」にしてください。どれを選んでも、ズレ補正をすれば重ね録りはずれません。</p>
     </section>
 
     <!-- メトロノーム（録音の前に決めるので、トラックより上に置く。閉じても今の設定が見える） -->

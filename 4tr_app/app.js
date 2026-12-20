@@ -75,7 +75,10 @@ function startApp() {
     metroVol: 0.7,
     latency: 0,
     masterVol: 0.8,
+    // AudioContext の latencyHint。Bluetooth は音をためておく量が小さいと無音になる（Android の Chrome で起きた）ので、大きめを初期値にする
+    outputMode: "playback",
   };
+  const OUTPUT_MODES = { playback: "安定", balanced: "標準", interactive: "低遅延" };
 
   const $ = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -93,6 +96,7 @@ function startApp() {
         if (isNum(raw.metroVol)) s.metroVol = clamp(raw.metroVol, 0, 1);
         if (isNum(raw.latency)) s.latency = clamp(Math.round(raw.latency), 0, 400);
         if (isNum(raw.masterVol)) s.masterVol = clamp(raw.masterVol, 0, 1);
+        if (Object.prototype.hasOwnProperty.call(OUTPUT_MODES, raw.outputMode)) s.outputMode = raw.outputMode;
       }
     } catch (_) {
       // 読めなければ初期値のまま
@@ -209,6 +213,8 @@ function startApp() {
     attachments: $("attachments"),
     attachEmpty: $("attach-empty"),
     exportBtn: $("export"),
+    outputMode: $("output-mode"),
+    soundTest: $("sound-test"),
   };
 
   // 閉じたパネルの見出しの横に、今の設定を出す（スマホで開かなくても分かるように）
@@ -312,6 +318,7 @@ function startApp() {
     el.latencyOut.textContent = settings.latency + "ms";
     el.masterVol.value = String(Math.round(settings.masterVol * 100));
     el.masterVolOut.textContent = el.masterVol.value + "%";
+    el.outputMode.value = settings.outputMode;
     updateSummaries();
   }
 
@@ -397,7 +404,7 @@ function startApp() {
   function buildContext() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) throw new Error("このブラウザは Web Audio に対応していません");
-    const c = new AC({ latencyHint: "interactive" });
+    const c = new AC({ latencyHint: settings.outputMode });
     const m = c.createGain();
     m.gain.value = settings.masterVol;
     m.connect(c.destination);
@@ -453,6 +460,44 @@ function startApp() {
     }
     if (ctx.state !== "running") await ctx.resume();
   }
+
+  // 音の出し方を変えたら、次に鳴らす前に新しい設定で出口を作り直す
+  el.outputMode.addEventListener("change", () => {
+    if (!Object.prototype.hasOwnProperty.call(OUTPUT_MODES, el.outputMode.value)) return;
+    settings.outputMode = el.outputMode.value;
+    saveSettings();
+    ctxStale = true;
+    setStatus("音の出し方を「" + OUTPUT_MODES[settings.outputMode] + "」にしました。「🔊 音のテスト」で鳴るか確かめてください");
+  });
+
+  // 音のテスト：「ピッ・ピッ・ピーッ」と鳴らす（全体の音量とメトロノームの音量には関係なく鳴る）
+  el.soundTest.addEventListener("click", async () => {
+    if (mode !== "idle" || preparing) return;
+    try {
+      await ensureContext();
+    } catch (e) {
+      setStatus(e.message, true);
+      return;
+    }
+    const out = ctx.createGain();
+    out.gain.value = 0.5;
+    out.connect(ctx.destination);
+    const t = ctx.currentTime + 0.1;
+    [[0, 880, 0.12], [0.3, 880, 0.12], [0.6, 1320, 0.4]].forEach(([at, freq, len]) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t + at);
+      g.gain.exponentialRampToValueAtTime(1, t + at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + at + len);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(t + at);
+      osc.stop(t + at + len + 0.02);
+    });
+    setTimeout(() => out.disconnect(), 1500);
+    setStatus("テストの音を鳴らしました（音の出し方「" + OUTPUT_MODES[settings.outputMode] + "」）。聞こえなければ、ほかの出し方を選んでもう一度どうぞ");
+  });
 
   // 出口が動き出すまで待つ（ms 以内に動かなければ false）
   function waitRunning(c, ms) {
@@ -591,7 +636,7 @@ function startApp() {
     }
     const fmt = (v) => (isNum(v) && v > 0 ? (v * 1000).toFixed(1) + "ms" : "取得できません");
     el.latencyInfo.textContent =
-      "参考値（ブラウザの報告）：baseLatency " + fmt(ctx.baseLatency) + "、outputLatency " + fmt(ctx.outputLatency) +
+      "音の出し方「" + OUTPUT_MODES[settings.outputMode] + "」。参考値（ブラウザの報告）：baseLatency " + fmt(ctx.baseLatency) + "、outputLatency " + fmt(ctx.outputLatency) +
       "。マイク側の遅れは含まれないので、実際のズレはこれより大きくなります。";
   }
 

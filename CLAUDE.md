@@ -159,7 +159,8 @@ cd alcohol_app && npm run build           # 型チェックとビルド
 - スマホ向け（幅 700px 以下）：再生バー（`.transport-bar`）を画面の下に固定し、メモの入力中は `body.typing` で隠す。メトロノーム・ズレ補正は `<details>` で、見出しの横に今の設定（`updateSummaries()`、`saveSettings()` のたびに更新）。スマホではメトロノームを閉じて開く。`visibilitychange` で隠れたら再生・録音を止める（録音はそこまで保存）
 - ホーム画面に追加できる（PWA）：`manifest.webmanifest`、`sw.js`、`icons/`（`icon.svg` が元。PNG は Chrome のヘッドレスで描き出した）。`sw.js` は自分のサイトの GET をネット優先（4 秒で返らなければ保存分）で返し、取れたら保存し直すので、ファイルを変えても番号を上げなくてよい。ファイルを足したら `sw.js` の `FILES` にも足す。Worklet が読む `app.js` も同じく保存分から出せるので、オフラインでも録音できる
 - マイクは録音・自動測定のあいだだけ開き、終わるたびに `releaseMic()` で閉じる。`ensureMic()` は開いている途中の Promise を共有して二重に開かない。始められなかったときは `releaseMicIfUnused()`（録音中・測定中なら閉じない）
-- Bluetooth のヘッドホンはマイクを開く・閉じると通話用／音楽用のモードが切り替わり、古い AudioContext が無音になる（Android の Chrome で起きた）。そのため `buildContext()` で出口と音量のつまみ一式を作り直せるようにしてある。`devicechange` とマイクを閉じたときに `ctxStale` を立て、次の再生・録音の最初（タップの直後）に `ensureContext()` が作り直す。録音・測定はマイクを開いて `MIC_SETTLE_MS` 待ってから `renewContextAfterMic()` で作り直し、新しい出口が動かなければ（iPhone はタップの直後でないと動かせない）前の出口を使う。準備中は `preparing` でほかの操作を受け付けない
+- AudioContext の `latencyHint` は設定の「音の出し方」（`settings.outputMode`：`playback` 安定・`balanced` 標準・`interactive` 低遅延、初期値は `playback`）。Android の Chrome で `interactive` だと Bluetooth のイヤホンから何も聞こえなかった（スピーカーと YouTube は鳴る）ため。どの値でもズレ補正で打ち消せる。「🔊 音のテスト」で確かめられる
+- 出口（AudioContext）は `buildContext()` で音量のつまみ一式ごと作り直せる。音の出し方を変えたとき、`devicechange`、マイクを閉じたとき（Bluetooth の通話用／音楽用の切り替えに備えて）に `ctxStale` を立て、次の再生・録音の最初（タップの直後）に `ensureContext()` が作り直す。録音・測定はマイクを開いて `MIC_SETTLE_MS` 待ってから `renewContextAfterMic()` で作り直し、新しい出口が動かなければ（iPhone はタップの直後でないと動かせない）前の出口を使う。準備中は `preparing` でほかの操作を受け付けない
 - 自動測定は、中央値から ±20ms に 3 回以上そろわなければ設定しない（周りの規則的な音を取り違えるため）
 - 音声入力（Web Speech API）は声がブラウザの提供元に送られるので、画面と README に注意書きがある。始めるときは録音用のマイクを閉じる（取り合い防止）
 - `vercel.json` の CSP は `script-src 'self'`、画像・動画は `blob:` を許可。`Permissions-Policy` でマイク・カメラを自分のサイトだけに許可。インラインの `<script>` や `style=` を HTML に書かない（JS から `el.style` を変えるのは可）
