@@ -214,6 +214,7 @@ function startApp() {
     attachments: $("attachments"),
     attachEmpty: $("attach-empty"),
     exportBtn: $("export"),
+    resetAll: $("reset-all"),
     outputMode: $("output-mode"),
     micSelect: $("mic-select"),
     micInfo: $("mic-info"),
@@ -943,6 +944,7 @@ function startApp() {
     el.stop.disabled = !(m === "playing" || m === "recording");
     el.measure.disabled = busy || speechActive;
     el.exportBtn.disabled = busy;
+    el.resetAll.disabled = busy;
     el.speech.disabled = busy || !SpeechRec;
     for (const t of tracks) {
       const isRec = m === "recording" && recTrack === t;
@@ -1044,6 +1046,43 @@ function startApp() {
     updateTimeline();
     drawAll();
   }
+
+  // オールクリア：4 トラックの録音を消し、トラックと全体の設定を初期値に戻す（メモと添付は残す）
+  async function resetAll() {
+    if (mode !== "idle" || preparing) return;
+    if (!confirm("4 トラックの録音をすべて消し、音量・微調整・メトロノーム・ズレ補正・音の出し方・マイクの選択を最初の状態に戻しますか？\n（メモと写真・動画は消しません。元に戻せません）")) return;
+    for (const timer of saveTimers.values()) clearTimeout(timer);
+    saveTimers.clear();
+    for (const t of tracks) {
+      t.data = null;
+      t.buffer = null;
+      t.volume = 0.8;
+      t.enabled = true;
+      t.fine = 0;
+      if (t.gain && ctx) t.gain.gain.setTargetAtTime(t.volume, ctx.currentTime, 0.02);
+      renderTrackUI(t);
+    }
+    const modeChanged = settings.outputMode !== DEFAULT_SETTINGS.outputMode;
+    Object.assign(settings, DEFAULT_SETTINGS);
+    saveSettings();
+    renderSettingsUI();
+    if (master && ctx) master.gain.setTargetAtTime(settings.masterVol, ctx.currentTime, 0.02);
+    if (metroGain && ctx) metroGain.gain.setTargetAtTime(settings.metroVol, ctx.currentTime, 0.02);
+    if (modeChanged) ctxStale = true;
+    refreshMicList();
+    el.measureResult.textContent = "";
+    try {
+      await dbRun("audio", "readwrite", (s) => s.clear());
+      await dbRun("tracks", "readwrite", (s) => s.clear());
+      setStatus("オールクリアしました（録音を消して、設定を最初の状態に戻しました）");
+    } catch (e) {
+      setStatus("保存データを消せませんでした：" + e.message, true);
+    }
+    setMode("idle");
+    updateTimeline();
+    drawAll();
+  }
+  el.resetAll.addEventListener("click", resetAll);
 
   el.play.addEventListener("click", play);
   el.stop.addEventListener("click", stopTransport);

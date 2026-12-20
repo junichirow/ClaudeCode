@@ -95,6 +95,7 @@ main {
 .btn-rec { color: var(--rec); }
 .btn-rec.recording { background: var(--rec); color: #fff; border-color: var(--rec); }
 .btn-small { min-height: 44px; padding: 0 12px; font-weight: 400; }
+.btn-danger { color: var(--rec); border-color: var(--rec); }
 
 .row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .row.wrap { flex-wrap: wrap; }
