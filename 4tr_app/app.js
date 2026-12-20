@@ -77,6 +77,7 @@ function startApp() {
     masterVol: 0.8,
     // AudioContext の latencyHint。Bluetooth は音をためておく量が小さいと無音になる（Android の Chrome で起きた）ので、大きめを初期値にする
     outputMode: "playback",
+    micId: "", // 録音に使うマイク（空ならブラウザにおまかせ）
   };
   const OUTPUT_MODES = { playback: "安定", balanced: "標準", interactive: "低遅延" };
 
@@ -97,6 +98,7 @@ function startApp() {
         if (isNum(raw.latency)) s.latency = clamp(Math.round(raw.latency), 0, 400);
         if (isNum(raw.masterVol)) s.masterVol = clamp(raw.masterVol, 0, 1);
         if (Object.prototype.hasOwnProperty.call(OUTPUT_MODES, raw.outputMode)) s.outputMode = raw.outputMode;
+        if (typeof raw.micId === "string" && raw.micId.length <= 500) s.micId = raw.micId;
       }
     } catch (_) {
       // 読めなければ初期値のまま
@@ -214,6 +216,8 @@ function startApp() {
     attachEmpty: $("attach-empty"),
     exportBtn: $("export"),
     outputMode: $("output-mode"),
+    micSelect: $("mic-select"),
+    micInfo: $("mic-info"),
     soundTest: $("sound-test"),
   };
 
@@ -444,7 +448,10 @@ function startApp() {
   // 切り替わったかもしれないときは、次に鳴らす前に音の出口を作り直す。
   let ctxStale = false;
   if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
-    navigator.mediaDevices.addEventListener("devicechange", () => { ctxStale = true; });
+    navigator.mediaDevices.addEventListener("devicechange", () => {
+      ctxStale = true;
+      refreshMicList();
+    });
   }
 
   async function ensureContext() {
@@ -582,21 +589,76 @@ function startApp() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       throw new Error("マイクが使えません（https か localhost で開いているか確認してください）");
     }
+    const audio = {
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+      channelCount: 1,
+    };
+    let fellBack = false;
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false,
-          channelCount: 1,
-        },
-      });
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: settings.micId ? { ...audio, deviceId: { exact: settings.micId } } : audio,
+        });
+      } catch (e) {
+        // 選んだマイクが見つからない（外した・ID が変わった）ときは、おまかせで開き直す
+        if (!settings.micId || !e || (e.name !== "OverconstrainedError" && e.name !== "NotFoundError")) throw e;
+        micStream = await navigator.mediaDevices.getUserMedia({ audio });
+        fellBack = true;
+      }
     } catch (e) {
       if (e && e.name === "NotAllowedError") throw new Error("マイクの使用が許可されませんでした。アドレスバーの鍵のマークから許可してください");
       if (e && e.name === "NotFoundError") throw new Error("マイクが見つかりません");
       throw new Error("マイクを開けませんでした：" + (e && e.message ? e.message : e));
     }
+    showMicInUse(fellBack);
+    refreshMicList(); // 許可が出ると、マイクの名前が読めるようになる
   }
+
+  // いま録音に使っているマイクの名前を出す。Bluetooth らしい名前なら注意も出す
+  const BLUETOOTH_NAME = /bluetooth|hands-?free|airpods|buds|\bbt\b|\bsco\b/i;
+  function showMicInUse(fellBack) {
+    const track = micStream && micStream.getAudioTracks()[0];
+    const label = (track && track.label) || "名前がわかりません";
+    let text = (fellBack ? "選んだマイクが見つからなかったので、おまかせにしました。" : "") + "録音に使ったマイク：" + label + "。";
+    if (BLUETOOTH_NAME.test(label)) {
+      text += "Bluetooth のマイクのようです。Android ではイヤホンが通話用に切り替わり、ほかのトラックやメトロノームが聞こえなくなります（Chrome を開き直すまで戻りません）。「録音に使うマイク」でスマホ本体のマイクを選んでください。";
+    }
+    el.micInfo.textContent = text;
+  }
+
+  // マイクの一覧を作り直す（名前はマイクの使用を一度許可したあとでないと読めない）
+  async function refreshMicList() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    let inputs;
+    try {
+      inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.deviceId && d.deviceId !== "default");
+    } catch (_) {
+      return;
+    }
+    const sel = el.micSelect;
+    while (sel.options.length > 1) sel.remove(1);
+    inputs.forEach((d, i) => {
+      const opt = document.createElement("option");
+      opt.value = d.deviceId;
+      opt.textContent = d.label || "マイク " + (i + 1) + "（名前は一度録音すると出ます）";
+      sel.appendChild(opt);
+    });
+    if (settings.micId && !inputs.some((d) => d.deviceId === settings.micId)) {
+      const opt = document.createElement("option");
+      opt.value = settings.micId;
+      opt.textContent = "前に選んだマイク（いまは見つかりません）";
+      sel.appendChild(opt);
+    }
+    sel.value = settings.micId;
+  }
+  el.micSelect.addEventListener("change", () => {
+    settings.micId = el.micSelect.value;
+    saveSettings();
+    setStatus(settings.micId ? "次の録音から、選んだマイクを使います" : "次の録音から、マイクはブラウザにおまかせします");
+  });
+  refreshMicList();
 
   function releaseMic() {
     if (micSource) {

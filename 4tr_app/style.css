@@ -156,6 +156,9 @@ input[type="range"]:disabled { opacity: 0.4; }
 .field > span, .field > label { color: var(--muted); font-size: 0.9rem; min-width: 3em; }
 .field input[type="number"] { width: 4.5em; text-align: center; font-size: 1.1rem; }
 .field #output-mode { width: auto; }
+/* マイクの名前は長いことがあるので、選択欄は横幅いっぱいにして、はみ出す分は「…」にする */
+.mic-field { flex-wrap: wrap; width: 100%; min-width: 0; }
+.field #mic-select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .output-row .field > span { min-width: auto; }
 .btn-step { min-width: 48px; padding: 0; font-size: 1.3rem; }
 .field input, .field select {

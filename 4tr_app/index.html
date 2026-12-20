@@ -43,14 +43,23 @@
         <label class="field">
           <span>音の出し方</span>
           <select id="output-mode">
-            <option value="playback">安定（Bluetooth 向け）</option>
+            <option value="playback">安定（遅れ大きめ）</option>
             <option value="balanced">標準</option>
-            <option value="interactive">低遅延（有線向け）</option>
+            <option value="interactive">低遅延（遅れ小さめ）</option>
           </select>
         </label>
         <button type="button" id="sound-test" class="btn btn-small">🔊 音のテスト</button>
       </div>
-      <p class="note">Bluetooth のイヤホンで音が出ないときは「安定」にしてください。どれを選んでも、ズレ補正をすれば重ね録りはずれません。</p>
+      <p class="note">「音の出し方」はどれを選んでも、ズレ補正をすれば重ね録りはずれません。</p>
+      <div class="row wrap">
+        <label class="field mic-field">
+          <span>録音に使うマイク</span>
+          <select id="mic-select">
+            <option value="">おまかせ（ブラウザが選ぶ）</option>
+          </select>
+        </label>
+      </div>
+      <p id="mic-info" class="note">Android で Bluetooth のイヤホンをつないでいるときは、スマホ本体のマイクを選んでください。Bluetooth のマイクで録音すると、イヤホンが通話用に切り替わり、ほかのトラックやメトロノームが聞こえなくなります（Chrome を開き直すまで戻りません）。</p>
     </section>
 
     <!-- 音が出ないときの診断（どの鳴らし方なら聞こえるかを調べる） -->
