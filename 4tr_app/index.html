@@ -53,6 +53,20 @@
       <p class="note">Bluetooth のイヤホンで音が出ないときは「安定」にしてください。どれを選んでも、ズレ補正をすれば重ね録りはずれません。</p>
     </section>
 
+    <!-- 音が出ないときの診断（どの鳴らし方なら聞こえるかを調べる） -->
+    <details class="panel fold" id="diag-panel">
+      <summary><h2>音が出ないときの診断</h2></summary>
+      <p class="note">イヤホンをつないだまま A〜D を 1 つずつ押して、それぞれ「ピッ・ピッ・ピーッ」が聞こえたかメモしてください。終わったら「結果をコピー」で、下の結果をまとめてコピーできます（端末の機種名が入ります）。</p>
+      <div class="row wrap">
+        <button type="button" class="btn btn-small diag-btn" data-test="A">A いまの鳴らし方</button>
+        <button type="button" class="btn btn-small diag-btn" data-test="B">B 44.1kHz</button>
+        <button type="button" class="btn btn-small diag-btn" data-test="C">C プレーヤー経由</button>
+        <button type="button" class="btn btn-small diag-btn" data-test="D">D 音声ファイル</button>
+      </div>
+      <ol id="diag-result" class="diag-result"></ol>
+      <button type="button" id="diag-copy" class="btn btn-small">結果をコピー</button>
+    </details>
+
     <!-- メトロノーム（録音の前に決めるので、トラックより上に置く。閉じても今の設定が見える） -->
     <details class="panel fold" id="metro-panel" open>
       <summary><h2>メトロノーム</h2><span id="metro-summary" class="summary-info"></span></summary>

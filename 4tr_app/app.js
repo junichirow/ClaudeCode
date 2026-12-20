@@ -1388,6 +1388,123 @@ function startApp() {
     input.addEventListener("change", () => addFiles(input));
   }
 
+  // ===== 音が出ないときの診断 =====
+  // どの鳴らし方なら端末で聞こえるかを調べる。アプリ本体の音の出口とは別に、その場で作って閉じる。
+  const diagList = $("diag-result");
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const fmtSec = (v) => (isNum(v) && v > 0 ? (v * 1000).toFixed(1) + "ms" : "不明");
+
+  function diagBeep(c, dest, at) {
+    [[0, 880, 0.12], [0.3, 880, 0.12], [0.6, 1320, 0.4]].forEach(([d, freq, len]) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, at + d);
+      g.gain.exponentialRampToValueAtTime(0.5, at + d + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + d + len);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(at + d);
+      osc.stop(at + d + len + 0.02);
+    });
+  }
+
+  // A〜C：Web Audio で鳴らす（C は音声プレーヤーに流して鳴らす）
+  async function diagWebAudio(opts, viaPlayer) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let c;
+    try {
+      c = new AC(opts);
+    } catch (e) {
+      return "作れませんでした（" + e.message + "）";
+    }
+    let player = null;
+    let playErr = "";
+    try {
+      c.resume().catch(() => {});
+      let dest = c.destination;
+      if (viaPlayer) {
+        const msd = c.createMediaStreamDestination();
+        dest = msd;
+        player = new Audio();
+        player.srcObject = msd.stream;
+        player.play().catch((e) => { playErr = e.name; });
+      }
+      const start = c.currentTime;
+      diagBeep(c, dest, c.currentTime + 0.15);
+      await wait(1300);
+      return "状態 " + c.state + "、時計が " + (c.currentTime - start).toFixed(2) + " 秒進んだ、" + c.sampleRate + "Hz、baseLatency " +
+        fmtSec(c.baseLatency) + "、outputLatency " + fmtSec(c.outputLatency) +
+        (player ? "、プレーヤー " + (playErr ? "再生できず（" + playErr + "）" : player.paused ? "止まっている" : "再生中") : "");
+    } finally {
+      if (player) {
+        player.pause();
+        player.srcObject = null;
+      }
+      c.close().catch(() => {});
+    }
+  }
+
+  // D：音声ファイル（WAV）を作って、ふつうの音声プレーヤーで鳴らす（YouTube などと同じ鳴らし方）
+  async function diagFile() {
+    const sr = 44100;
+    const data = new Float32Array(Math.ceil(sr * 1.1));
+    [[0, 880, 0.12], [0.3, 880, 0.12], [0.6, 1320, 0.4]].forEach(([d, freq, len]) => {
+      const from = Math.round(d * sr);
+      const n = Math.round(len * sr);
+      for (let i = 0; i < n; i++) {
+        const env = Math.min(1, i / (0.01 * sr)) * Math.pow(0.0002, i / n);
+        data[from + i] = 0.5 * env * Math.sin((2 * Math.PI * freq * i) / sr);
+      }
+    });
+    const blob = encodeWav({ sampleRate: sr, length: data.length, numberOfChannels: 1, getChannelData: () => data });
+    const url = URL.createObjectURL(blob);
+    const player = new Audio(url);
+    try {
+      await player.play();
+      await wait(1300);
+      return "再生できた（" + (player.ended ? "最後まで鳴った" : "鳴らしている途中") + "）";
+    } catch (e) {
+      return "再生できず（" + e.name + "）";
+    } finally {
+      player.pause();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  let diagRunning = false;
+  for (const btn of document.querySelectorAll(".diag-btn")) {
+    btn.addEventListener("click", async () => {
+      if (diagRunning || mode !== "idle" || preparing) return;
+      diagRunning = true;
+      const test = btn.dataset.test;
+      const li = document.createElement("li");
+      li.textContent = test + "：鳴らしています…";
+      diagList.appendChild(li);
+      let result;
+      try {
+        if (test === "A") result = await diagWebAudio({ latencyHint: settings.outputMode }, false);
+        else if (test === "B") result = await diagWebAudio({ latencyHint: settings.outputMode, sampleRate: 44100 }, false);
+        else if (test === "C") result = await diagWebAudio({ latencyHint: settings.outputMode }, true);
+        else result = await diagFile();
+      } catch (e) {
+        result = "エラー（" + e.message + "）";
+      }
+      li.textContent = test + "：" + result;
+      diagRunning = false;
+    });
+  }
+  $("diag-copy").addEventListener("click", async () => {
+    const lines = Array.from(diagList.children).map((li) => li.textContent);
+    const text = ["端末：" + navigator.userAgent, "音の出し方：" + OUTPUT_MODES[settings.outputMode]].concat(lines).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("診断の結果をコピーしました");
+    } catch (_) {
+      setStatus("コピーできませんでした。結果の画面を写真に撮って送ってください", true);
+    }
+  });
+
   // ===== ⑩ WAV 書き出し =====
   async function exportWav() {
     if (mode !== "idle") return;

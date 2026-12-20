@@ -207,6 +207,10 @@ textarea {
 .summary-info { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
 .fold[open] > summary + * { margin-top: 12px; }
 
+/* 診断の結果 */
+.diag-result { margin: 10px 0; padding-left: 1.4em; font-size: 0.85rem; color: var(--muted); word-break: break-all; }
+.diag-result li { margin-bottom: 6px; }
+
 /* トラック */
 .tracks { display: grid; gap: 12px; }
 .track-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
