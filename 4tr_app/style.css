@@ -141,6 +141,26 @@ input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; backgro
 input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: none; border-radius: 50%; background: var(--accent); }
 input[type="range"]:disabled { opacity: 0.4; }
 
+/* 微調整の「0 に戻す」（ラベルの行に並べる小さめのボタン） */
+.slider-head { display: flex !important; align-items: center; gap: 8px; white-space: nowrap; }
+/* 音量と微調整の見出しの高さをそろえて、2 本のスライダーの高さを合わせる */
+.track-controls .slider > span { display: flex; align-items: center; min-height: 36px; }
+.btn-mini {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.btn-mini:disabled { opacity: 0.35; cursor: default; }
+
 /* チェックボックスと入力欄 */
 .check {
   display: inline-flex;
@@ -209,10 +229,6 @@ textarea {
 .fold > summary h2 { margin: 0; }
 .summary-info { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
 .fold[open] > summary + * { margin-top: 12px; }
-
-/* 診断の結果 */
-.diag-result { margin: 10px 0; padding-left: 1.4em; font-size: 0.85rem; color: var(--muted); word-break: break-all; }
-.diag-result li { margin-bottom: 6px; }
 
 /* トラック */
 .tracks { display: grid; gap: 12px; }
@@ -355,7 +371,8 @@ textarea {
   .t-clear { grid-area: clear; }
   .t-rec { grid-area: rec; width: 100%; min-height: 52px; font-size: 1.05rem; }
   .wave { grid-area: wave; height: 56px; margin-top: 0; }
-  .track-controls { grid-area: controls; gap: 0 12px; }
+  /* 微調整は範囲が広い（±300ms）ので、スマホでは音量と微調整を 1 本ずつ横幅いっぱいにして細かく動かせるようにする */
+  .track-controls { grid-area: controls; grid-template-columns: 1fr; gap: 4px; }
   .track-controls .slider { margin-top: 0; }
   .slider span { font-size: 0.8rem; }
 

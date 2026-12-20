@@ -62,20 +62,6 @@
       <p id="mic-info" class="note">Android で Bluetooth のイヤホンをつないでいるときは、スマホ本体のマイクを選んでください。Bluetooth のマイクで録音すると、イヤホンが通話用に切り替わり、ほかのトラックやメトロノームが聞こえなくなります（Chrome を開き直すまで戻りません）。</p>
     </section>
 
-    <!-- 音が出ないときの診断（どの鳴らし方なら聞こえるかを調べる） -->
-    <details class="panel fold" id="diag-panel">
-      <summary><h2>音が出ないときの診断</h2></summary>
-      <p class="note">イヤホンをつないだまま A〜D を 1 つずつ押して、それぞれ「ピッ・ピッ・ピーッ」が聞こえたかメモしてください。終わったら「結果をコピー」で、下の結果をまとめてコピーできます（端末の機種名が入ります）。</p>
-      <div class="row wrap">
-        <button type="button" class="btn btn-small diag-btn" data-test="A">A いまの鳴らし方</button>
-        <button type="button" class="btn btn-small diag-btn" data-test="B">B 44.1kHz</button>
-        <button type="button" class="btn btn-small diag-btn" data-test="C">C プレーヤー経由</button>
-        <button type="button" class="btn btn-small diag-btn" data-test="D">D 音声ファイル</button>
-      </div>
-      <ol id="diag-result" class="diag-result"></ol>
-      <button type="button" id="diag-copy" class="btn btn-small">結果をコピー</button>
-    </details>
-
     <!-- メトロノーム（録音の前に決めるので、トラックより上に置く。閉じても今の設定が見える） -->
     <details class="panel fold" id="metro-panel" open>
       <summary><h2>メトロノーム</h2><span id="metro-summary" class="summary-info"></span></summary>
@@ -130,10 +116,11 @@
             <span>音量 <output class="t-vol-out">80%</output></span>
             <input type="range" class="t-vol" min="0" max="100" step="1" value="80">
           </label>
-          <label class="slider">
-            <span>微調整 <output class="t-fine-out">0ms</output></span>
-            <input type="range" class="t-fine" min="-100" max="100" step="1" value="0">
-          </label>
+          <div class="slider">
+            <span class="slider-head">微調整 <output class="t-fine-out">0ms</output>
+              <button type="button" class="btn-mini t-fine-reset">0 に戻す</button></span>
+            <input type="range" class="t-fine" min="-300" max="300" step="1" value="0">
+          </div>
         </div>
       </article>
     </template>
@@ -150,7 +137,7 @@
         <span id="measure-result" class="note"></span>
       </div>
       <p id="latency-info" class="note"></p>
-      <p class="note">再生するとき、録音の頭をこの時間だけ飛ばして鳴らします（録音データ自体は変わりません）。トラックごとの「微調整」（−100〜+100ms）と足し合わせて使います。自動測定はスピーカーからクリック音を 4 回鳴らすので、測るときだけヘッドホンを外すか、ヘッドホンをマイクに近づけてください。</p>
+      <p class="note">再生するとき、録音の頭をこの時間だけ飛ばして鳴らします（録音データ自体は変わりません）。トラックごとの「微調整」（−300〜+300ms）と足し合わせて使います。自動測定はスピーカーからクリック音を 4 回鳴らすので、測るときだけヘッドホンを外すか、ヘッドホンをマイクに近づけてください。</p>
     </details>
 
     <!-- メモ -->

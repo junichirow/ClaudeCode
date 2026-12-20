@@ -60,7 +60,6 @@ function startApp() {
   const TRACK_COUNT = 4;
   const SETTINGS_KEY = "mtr4-settings";
   const MAX_REC_SEC = 600; // 1 テイク最大 10 分（メモリを使いすぎないように）
-  const MIC_SETTLE_MS = 700; // マイクを開いたあと、Bluetooth のモード切り替えが落ち着くのを待つ時間
   const METERS = {
     "2/4": { beats: 2 },
     "3/4": { beats: 3 },
@@ -174,7 +173,7 @@ function startApp() {
       id: i,
       volume: 0.8,
       enabled: true,
-      fine: 0, // ms（-100〜+100）
+      fine: 0, // ms（-300〜+300）
       data: null, // Float32Array（モノラル）
       sampleRate: 48000,
       buffer: null, // 再生用の AudioBuffer（作り置き）
@@ -250,8 +249,11 @@ function startApp() {
       volOut: node.querySelector(".t-vol-out"),
       fine: node.querySelector(".t-fine"),
       fineOut: node.querySelector(".t-fine-out"),
+      fineReset: node.querySelector(".t-fine-reset"),
     };
     ui.name.textContent = "トラック " + (t.id + 1);
+    ui.fine.setAttribute("aria-label", "トラック " + (t.id + 1) + " のズレの微調整");
+    ui.fineReset.setAttribute("aria-label", "トラック " + (t.id + 1) + " の微調整を 0 に戻す");
     ui.enabled.setAttribute("aria-label", "トラック " + (t.id + 1) + " を再生する");
     ui.rec.setAttribute("aria-label", "トラック " + (t.id + 1) + " を録音");
     ui.clear.setAttribute("aria-label", "トラック " + (t.id + 1) + " の録音を消す");
@@ -269,13 +271,17 @@ function startApp() {
       if (t.gain) t.gain.gain.setTargetAtTime(t.volume, ctx.currentTime, 0.02);
       saveTrackSettingsSoon(t);
     });
-    ui.fine.addEventListener("input", () => {
-      t.fine = Number(ui.fine.value);
-      ui.fineOut.textContent = signed(t.fine) + "ms";
+    const setFine = (v) => {
+      t.fine = v;
+      ui.fine.value = String(v);
+      ui.fineOut.textContent = signed(v) + "ms";
+      ui.fineReset.disabled = v === 0;
       updateTimeline();
       drawTrack(t);
       saveTrackSettingsSoon(t);
-    });
+    };
+    ui.fine.addEventListener("input", () => setFine(Number(ui.fine.value)));
+    ui.fineReset.addEventListener("click", () => setFine(0));
     ui.rec.addEventListener("click", () => {
       if (mode === "recording" && recTrack === t) stopTransport();
       else startRecording(t);
@@ -293,6 +299,7 @@ function startApp() {
     t.ui.volOut.textContent = t.ui.vol.value + "%";
     t.ui.fine.value = String(t.fine);
     t.ui.fineOut.textContent = signed(t.fine) + "ms";
+    t.ui.fineReset.disabled = t.fine === 0;
   }
 
   async function saveTrackSettings(t) {
@@ -443,9 +450,8 @@ function startApp() {
     if (b && b.ctx) b.ctx.close().catch(() => {});
   }
 
-  // Bluetooth のヘッドホンは、マイクを開く・閉じると「音楽用」と「通話用」のモードが切り替わる。
-  // そのとき古い音の出口が置いていかれて無音になることがある（Android の Chrome で起きた）ので、
-  // 切り替わったかもしれないときは、次に鳴らす前に音の出口を作り直す。
+  // 音の出し方を変えたときや、イヤホンなどをつないだり外したりしたときは、
+  // 次に鳴らす前（ボタンを押した直後）に音の出口を作り直す。
   let ctxStale = false;
   if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
     navigator.mediaDevices.addEventListener("devicechange", () => {
@@ -506,43 +512,6 @@ function startApp() {
     setStatus("テストの音を鳴らしました（音の出し方「" + OUTPUT_MODES[settings.outputMode] + "」）。聞こえなければ、ほかの出し方を選んでもう一度どうぞ");
   });
 
-  // 出口が動き出すまで待つ（ms 以内に動かなければ false）
-  function waitRunning(c, ms) {
-    if (c.state === "running") return Promise.resolve(true);
-    return new Promise((resolve) => {
-      const done = (ok) => {
-        clearTimeout(timer);
-        c.removeEventListener("statechange", onChange);
-        resolve(ok);
-      };
-      const onChange = () => { if (c.state === "running") done(true); };
-      const timer = setTimeout(() => done(c.state === "running"), ms);
-      c.addEventListener("statechange", onChange);
-      c.resume().catch(() => {});
-    });
-  }
-
-  // マイクを開いたあと、モードの切り替えが落ち着いてから音の出口を作り直す。
-  // 新しい出口が動かなければ（iPhone はタップの直後でないと動かせない）、前の出口をそのまま使う。
-  async function renewContextAfterMic(freshMic) {
-    if (!freshMic && !ctxStale) return;
-    if (freshMic) await new Promise((r) => setTimeout(r, MIC_SETTLE_MS));
-    let fresh;
-    try {
-      fresh = buildContext();
-    } catch (_) {
-      return;
-    }
-    if (await waitRunning(fresh.ctx, 600)) {
-      const old = currentContext();
-      useContext(fresh);
-      closeContext(old);
-      ctxStale = false;
-    } else {
-      closeContext(fresh);
-    }
-  }
-
   // 録音係（AudioWorklet）を用意する。録音と自動測定のときだけ使う
   async function ensureRecorder() {
     if (!recNode) {
@@ -578,10 +547,9 @@ function startApp() {
 
   // マイクを開く。同時に 2 か所から呼ばれても、開くのは 1 回だけにする（2 本開いて片方が閉じ忘れになるのを防ぐ）
   let micOpening = null;
-  // 新しく開いたときは true を返す
   function ensureMic() {
-    if (micStream && micStream.getAudioTracks().some((tr) => tr.readyState === "live")) return Promise.resolve(false);
-    if (!micOpening) micOpening = openMic().then(() => true).finally(() => { micOpening = null; });
+    if (micStream && micStream.getAudioTracks().some((tr) => tr.readyState === "live")) return Promise.resolve();
+    if (!micOpening) micOpening = openMic().finally(() => { micOpening = null; });
     return micOpening;
   }
   async function openMic() {
@@ -668,7 +636,6 @@ function startApp() {
     if (micStream) {
       for (const tr of micStream.getTracks()) tr.stop();
       micStream = null;
-      ctxStale = true; // マイクを閉じると Bluetooth のモードが戻るので、次に鳴らす前に出口を作り直す
     }
   }
 
@@ -845,8 +812,7 @@ function startApp() {
     setStatus("マイクを準備しています…");
     try {
       await ensureContext();
-      const freshMic = await ensureMic();
-      await renewContextAfterMic(freshMic);
+      await ensureMic();
       await ensureRecorder();
     } catch (e) {
       releaseMicIfUnused();
@@ -1197,8 +1163,7 @@ function startApp() {
     preparing = true;
     try {
       await ensureContext();
-      const freshMic = await ensureMic();
-      await renewContextAfterMic(freshMic);
+      await ensureMic();
       await ensureRecorder();
     } catch (e) {
       releaseMicIfUnused();
@@ -1450,123 +1415,6 @@ function startApp() {
     input.addEventListener("change", () => addFiles(input));
   }
 
-  // ===== 音が出ないときの診断 =====
-  // どの鳴らし方なら端末で聞こえるかを調べる。アプリ本体の音の出口とは別に、その場で作って閉じる。
-  const diagList = $("diag-result");
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const fmtSec = (v) => (isNum(v) && v > 0 ? (v * 1000).toFixed(1) + "ms" : "不明");
-
-  function diagBeep(c, dest, at) {
-    [[0, 880, 0.12], [0.3, 880, 0.12], [0.6, 1320, 0.4]].forEach(([d, freq, len]) => {
-      const osc = c.createOscillator();
-      const g = c.createGain();
-      osc.frequency.value = freq;
-      g.gain.setValueAtTime(0.0001, at + d);
-      g.gain.exponentialRampToValueAtTime(0.5, at + d + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + d + len);
-      osc.connect(g);
-      g.connect(dest);
-      osc.start(at + d);
-      osc.stop(at + d + len + 0.02);
-    });
-  }
-
-  // A〜C：Web Audio で鳴らす（C は音声プレーヤーに流して鳴らす）
-  async function diagWebAudio(opts, viaPlayer) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    let c;
-    try {
-      c = new AC(opts);
-    } catch (e) {
-      return "作れませんでした（" + e.message + "）";
-    }
-    let player = null;
-    let playErr = "";
-    try {
-      c.resume().catch(() => {});
-      let dest = c.destination;
-      if (viaPlayer) {
-        const msd = c.createMediaStreamDestination();
-        dest = msd;
-        player = new Audio();
-        player.srcObject = msd.stream;
-        player.play().catch((e) => { playErr = e.name; });
-      }
-      const start = c.currentTime;
-      diagBeep(c, dest, c.currentTime + 0.15);
-      await wait(1300);
-      return "状態 " + c.state + "、時計が " + (c.currentTime - start).toFixed(2) + " 秒進んだ、" + c.sampleRate + "Hz、baseLatency " +
-        fmtSec(c.baseLatency) + "、outputLatency " + fmtSec(c.outputLatency) +
-        (player ? "、プレーヤー " + (playErr ? "再生できず（" + playErr + "）" : player.paused ? "止まっている" : "再生中") : "");
-    } finally {
-      if (player) {
-        player.pause();
-        player.srcObject = null;
-      }
-      c.close().catch(() => {});
-    }
-  }
-
-  // D：音声ファイル（WAV）を作って、ふつうの音声プレーヤーで鳴らす（YouTube などと同じ鳴らし方）
-  async function diagFile() {
-    const sr = 44100;
-    const data = new Float32Array(Math.ceil(sr * 1.1));
-    [[0, 880, 0.12], [0.3, 880, 0.12], [0.6, 1320, 0.4]].forEach(([d, freq, len]) => {
-      const from = Math.round(d * sr);
-      const n = Math.round(len * sr);
-      for (let i = 0; i < n; i++) {
-        const env = Math.min(1, i / (0.01 * sr)) * Math.pow(0.0002, i / n);
-        data[from + i] = 0.5 * env * Math.sin((2 * Math.PI * freq * i) / sr);
-      }
-    });
-    const blob = encodeWav({ sampleRate: sr, length: data.length, numberOfChannels: 1, getChannelData: () => data });
-    const url = URL.createObjectURL(blob);
-    const player = new Audio(url);
-    try {
-      await player.play();
-      await wait(1300);
-      return "再生できた（" + (player.ended ? "最後まで鳴った" : "鳴らしている途中") + "）";
-    } catch (e) {
-      return "再生できず（" + e.name + "）";
-    } finally {
-      player.pause();
-      URL.revokeObjectURL(url);
-    }
-  }
-
-  let diagRunning = false;
-  for (const btn of document.querySelectorAll(".diag-btn")) {
-    btn.addEventListener("click", async () => {
-      if (diagRunning || mode !== "idle" || preparing) return;
-      diagRunning = true;
-      const test = btn.dataset.test;
-      const li = document.createElement("li");
-      li.textContent = test + "：鳴らしています…";
-      diagList.appendChild(li);
-      let result;
-      try {
-        if (test === "A") result = await diagWebAudio({ latencyHint: settings.outputMode }, false);
-        else if (test === "B") result = await diagWebAudio({ latencyHint: settings.outputMode, sampleRate: 44100 }, false);
-        else if (test === "C") result = await diagWebAudio({ latencyHint: settings.outputMode }, true);
-        else result = await diagFile();
-      } catch (e) {
-        result = "エラー（" + e.message + "）";
-      }
-      li.textContent = test + "：" + result;
-      diagRunning = false;
-    });
-  }
-  $("diag-copy").addEventListener("click", async () => {
-    const lines = Array.from(diagList.children).map((li) => li.textContent);
-    const text = ["端末：" + navigator.userAgent, "音の出し方：" + OUTPUT_MODES[settings.outputMode]].concat(lines).join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      setStatus("診断の結果をコピーしました");
-    } catch (_) {
-      setStatus("コピーできませんでした。結果の画面を写真に撮って送ってください", true);
-    }
-  });
-
   // ===== ⑩ WAV 書き出し =====
   async function exportWav() {
     if (mode !== "idle") return;
@@ -1681,7 +1529,7 @@ function startApp() {
         if (!t) continue;
         if (typeof s.enabled === "boolean") t.enabled = s.enabled;
         if (isNum(s.volume)) t.volume = clamp(s.volume, 0, 1);
-        if (isNum(s.fine)) t.fine = clamp(Math.round(s.fine), -100, 100);
+        if (isNum(s.fine)) t.fine = clamp(Math.round(s.fine), -300, 300);
       }
       const audio = await dbGetAll("audio");
       for (const a of audio || []) {
