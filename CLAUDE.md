@@ -17,6 +17,7 @@ Python の小さな学習・実験用リポジトリ。アプリごとにサブ�
 - `hackslash_app/` — 見下ろし型ハック＆スラッシュ「クマクマファンタジー」（HTML/CSS/JS（Canvas）だけ、ビルド不要。Vercel の静的サイトとして公開する想定、Root Directory `hackslash_app`）。遊び方・数値の調整・素材の差し替え・公開手順は `hackslash_app/README.md`
 - `sleep_app/` — 自分専用の睡眠記録＋アラーム（Next.js App Router・TypeScript + Neon（`@neondatabase/serverless`）、Vercel で公開する想定、Root Directory `sleep_app`）。詳細と公開手順は `sleep_app/README.md`
 - `alcohol_app/` — 自分専用の飲酒量記録「飲酒ログ」（Next.js App Router・TypeScript・Tailwind CSS 4。データは localStorage だけで、ログイン・DB・外部 API なし。Vercel で公開する想定、Root Directory `alcohol_app`）。詳細と公開手順は `alcohol_app/README.md`
+- `4tr_app/` — ギタリスト用の 4 トラック多重録音「4トラック MTR」（HTML/CSS/JS だけ、ビルド不要。データは IndexedDB と localStorage だけでサーバーなし。Vercel の静的サイトとして公開する想定、Root Directory `4tr_app`）。使い方・ズレ補正・公開手順は `4tr_app/README.md`
 - 2つのゲームは `.github/workflows/pages.yml` で `main` へのプッシュ時に GitHub Pages へ公開（`game_app` がサイトのトップ、`game2_app` が `/game2/`）
   - 公開アドレス：https://junichirow.github.io/ClaudeCode/ （シューティング）、https://junichirow.github.io/ClaudeCode/game2/ （クマクマ大冒険）
 
@@ -148,6 +149,18 @@ cd alcohol_app && npm run build           # 型チェックとビルド
 - セーブは localStorage（`kumakuma-fantasy-save-v1`）。ステージクリア時に書き、読むときは `js/save.js` の `valid()` で形を確かめ（名前は `hasOwnProperty` で一覧にあるかを見る。`toString` などを通さない）、`clean()` で必要な項目だけ取り出して経験値を上限で切りそろえる。ゲームオーバーは `Game.snapshot`（ステージ開始時の武器・スキル・経験値）に戻す
 - `vercel.json` の CSP は `script-src 'self'` などで厳しくしているので、HTML にインラインの `<script>` や `style=` を書かない（JS から `el.style` を変えるのは可）
 - ためし用：`?fps`（fps 表示）、`?stage=1`（ステージ 2 から開始）、`?bench=80`（敵を 80 体出す。上限 200）。数字でない値は 0 として扱う
+
+## 4tr_app の構成
+
+- `app.js` 1 つをページの `<script>` と `audioWorklet.addModule("app.js")` の両方で読む。先頭の `typeof registerProcessor === "function"` で、Worklet の中なら録音係（`mtr-recorder`）だけ登録し、ページならアプリ本体（`startApp()`）を動かす。Blob URL を使わないので CSP は `script-src 'self'` のまま。どちらでも読めるよう `import` は使わない
+- 時刻はすべて AudioContext の時計。録音係はまとまりごとに `currentFrame` を付けて送り、ページ側で曲の頭 `t0` より前を捨てて録音の頭を `t0` にそろえる。ほかのトラックの再生・メトロノーム（25ms ごとに 0.1 秒先まで予約）・カウントも `t0` 基準
+- ズレ補正は再生と書き出しのときに `start(t0, 共通＋微調整)` で頭を飛ばすだけで、録音データは変えない（合計が負なら開始を遅らせる）。波形も補正後の位置に描く
+- 保存：IndexedDB `mtr4`（`tracks` 設定、`audio` 録音の Float32Array、`kv` メモ、`attachments` 写真・動画の Blob）、localStorage `mtr4-settings`（メトロノーム・補正・全体音量）。読むときは形を確かめる
+- スマホ向け（幅 700px 以下）：再生バー（`.transport-bar`）を画面の下に固定し、メモの入力中は `body.typing` で隠す。メトロノーム・ズレ補正は `<details>` で、見出しの横に今の設定（`updateSummaries()`、`saveSettings()` のたびに更新）。スマホではメトロノームを閉じて開く。`visibilitychange` で隠れたら再生・録音を止める（録音はそこまで保存）
+- ホーム画面に追加できる（PWA）：`manifest.webmanifest`、`sw.js`、`icons/`（`icon.svg` が元。PNG は Chrome のヘッドレスで描き出した）。`sw.js` は自分のサイトの GET をネット優先（4 秒で返らなければ保存分）で返し、取れたら保存し直すので、ファイルを変えても番号を上げなくてよい。ファイルを足したら `sw.js` の `FILES` にも足す。Worklet が読む `app.js` も同じく保存分から出せるので、オフラインでも録音できる
+- 自動測定は、中央値から ±20ms に 3 回以上そろわなければ設定しない（周りの規則的な音を取り違えるため）
+- 音声入力（Web Speech API）は声がブラウザの提供元に送られるので、画面と README に注意書きがある。始めるときは録音用のマイクを閉じる（取り合い防止）
+- `vercel.json` の CSP は `script-src 'self'`、画像・動画は `blob:` を許可。`Permissions-Policy` でマイク・カメラを自分のサイトだけに許可。インラインの `<script>` や `style=` を HTML に書かない（JS から `el.style` を変えるのは可）
 
 ## sleep_app の構成
 

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 4トラック MTR のアイコン：4 本のトラックの波形と、赤い録音ランプ -->
+  <rect width="64" height="64" rx="12" fill="#14161a"/>
+  <g fill="#4fc3f7">
+    <rect x="10" y="16" width="2" height="4" rx="1"/><rect x="14" y="14" width="2" height="8" rx="1"/><rect x="18" y="15" width="2" height="6" rx="1"/><rect x="22" y="13" width="2" height="10" rx="1"/><rect x="26" y="16" width="2" height="4" rx="1"/><rect x="30" y="15" width="2" height="6" rx="1"/>
+    <rect x="10" y="27" width="2" height="6" rx="1"/><rect x="14" y="29" width="2" height="2" rx="1"/><rect x="18" y="26" width="2" height="8" rx="1"/><rect x="22" y="28" width="2" height="4" rx="1"/><rect x="26" y="25" width="2" height="10" rx="1"/><rect x="30" y="27" width="2" height="6" rx="1"/><rect x="34" y="28" width="2" height="4" rx="1"/><rect x="38" y="26" width="2" height="8" rx="1"/><rect x="42" y="28" width="2" height="4" rx="1"/>
+    <rect x="10" y="38" width="2" height="8" rx="1"/><rect x="14" y="40" width="2" height="4" rx="1"/><rect x="18" y="37" width="2" height="10" rx="1"/><rect x="22" y="39" width="2" height="6" rx="1"/><rect x="26" y="40" width="2" height="4" rx="1"/><rect x="30" y="38" width="2" height="8" rx="1"/><rect x="34" y="40" width="2" height="4" rx="1"/>
+  </g>
+  <g fill="#3a4049">
+    <rect x="10" y="51" width="44" height="2" rx="1"/>
+  </g>
+  <rect x="10" y="49" width="2" height="6" rx="1" fill="#ff5252"/>
+  <rect x="14" y="48" width="2" height="8" rx="1" fill="#ff5252"/>
+  <rect x="18" y="50" width="2" height="4" rx="1" fill="#ff5252"/>
+  <circle cx="47" cy="18" r="7" fill="#ff5252"/>
+</svg>

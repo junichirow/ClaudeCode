@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14161a">
+  <title>4トラック MTR</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MTR">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>4トラック MTR</h1>
+    <p class="hint">ヘッドホンで録るとトラックごとに音が分かれます。スピーカーでも録れますが、鳴っている音（前のトラック・メトロノーム）も一緒に録音されます</p>
+  </header>
+
+  <main>
+    <!-- 再生・停止と時間の表示（スマホでは画面の下に固定） -->
+    <section class="panel transport" aria-label="再生">
+      <div class="transport-bar">
+        <div class="transport-buttons">
+          <button type="button" id="play" class="btn btn-play">▶ 再生</button>
+          <button type="button" id="stop" class="btn">■ 停止</button>
+        </div>
+        <div class="clock">
+          <div><span class="label">経過</span> <span id="time" class="big">00:00.0</span></div>
+          <div><span class="label">小節 : 拍</span> <span id="barbeat" class="big">1 : 1</span></div>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
+      <label class="slider">
+        <span>全体の音量 <output id="master-vol-out">80%</output></span>
+        <input type="range" id="master-vol" min="0" max="100" step="1" value="80">
+      </label>
+    </section>
+
+    <!-- メトロノーム（録音の前に決めるので、トラックより上に置く。閉じても今の設定が見える） -->
+    <details class="panel fold" id="metro-panel" open>
+      <summary><h2>メトロノーム</h2><span id="metro-summary" class="summary-info"></span></summary>
+      <div class="grid">
+        <label class="check"><input type="checkbox" id="metro-on"> メトロノームを鳴らす</label>
+        <label class="check"><input type="checkbox" id="count-in" checked> 録音前に 1 小節カウント</label>
+        <div class="field">
+          <label for="bpm">BPM</label>
+          <button type="button" id="bpm-down" class="btn btn-step" aria-label="BPM を 1 下げる">−</button>
+          <input type="number" id="bpm" min="40" max="240" step="1" value="100" inputmode="numeric">
+          <button type="button" id="bpm-up" class="btn btn-step" aria-label="BPM を 1 上げる">＋</button>
+        </div>
+        <label class="field">
+          <span>拍子</span>
+          <select id="meter">
+            <option value="2/4">2/4</option>
+            <option value="3/4">3/4</option>
+            <option value="4/4" selected>4/4</option>
+            <option value="6/8">6/8</option>
+          </select>
+        </label>
+      </div>
+      <label class="slider">
+        <span>BPM <output id="bpm-out">100</output></span>
+        <input type="range" id="bpm-range" min="40" max="240" step="1" value="100">
+      </label>
+      <label class="slider">
+        <span>メトロノームの音量 <output id="metro-vol-out">70%</output></span>
+        <input type="range" id="metro-vol" min="0" max="100" step="1" value="70">
+      </label>
+      <p class="note">カウントは「メトロノームを鳴らす」が OFF でも鳴ります。6/8 は 8 分音符を 1 拍として 6 つ数えます（BPM も 8 分音符の速さ）。</p>
+    </details>
+
+    <!-- 4 つのトラック -->
+    <section class="tracks" id="tracks" aria-label="トラック"></section>
+
+    <template id="track-template">
+      <article class="panel track">
+        <div class="track-head">
+          <h2 class="track-name"></h2>
+          <label class="check"><input type="checkbox" class="t-enabled"> 再生する</label>
+          <button type="button" class="btn btn-rec t-rec">● 録音</button>
+          <button type="button" class="btn btn-small t-clear">消す</button>
+        </div>
+        <div class="wave">
+          <canvas class="t-canvas"></canvas>
+          <div class="playhead"></div>
+          <span class="wave-empty">まだ録音がありません</span>
+        </div>
+        <div class="track-controls">
+          <label class="slider">
+            <span>音量 <output class="t-vol-out">80%</output></span>
+            <input type="range" class="t-vol" min="0" max="100" step="1" value="80">
+          </label>
+          <label class="slider">
+            <span>微調整 <output class="t-fine-out">0ms</output></span>
+            <input type="range" class="t-fine" min="-100" max="100" step="1" value="0">
+          </label>
+        </div>
+      </article>
+    </template>
+
+    <!-- ズレ補正（一度合わせたらあまり触らないので、ふだんは閉じておく） -->
+    <details class="panel fold" id="latency-panel">
+      <summary><h2>ズレ（レイテンシ）補正</h2><span id="latency-summary" class="summary-info"></span></summary>
+      <label class="slider">
+        <span>全トラック共通 <output id="latency-out">0ms</output></span>
+        <input type="range" id="latency" min="0" max="400" step="1" value="0">
+      </label>
+      <div class="row">
+        <button type="button" id="measure" class="btn">自動測定</button>
+        <span id="measure-result" class="note"></span>
+      </div>
+      <p id="latency-info" class="note"></p>
+      <p class="note">再生するとき、録音の頭をこの時間だけ飛ばして鳴らします（録音データ自体は変わりません）。トラックごとの「微調整」（−100〜+100ms）と足し合わせて使います。自動測定はスピーカーからクリック音を 4 回鳴らすので、測るときだけヘッドホンを外すか、ヘッドホンをマイクに近づけてください。</p>
+    </details>
+
+    <!-- メモ -->
+    <section class="panel" aria-labelledby="memo-title">
+      <h2 id="memo-title">メモ（歌詞・コード進行など）</h2>
+      <textarea id="memo" rows="8" placeholder="例）Aメロ：C - G - Am - F"></textarea>
+      <div class="row">
+        <button type="button" id="speech" class="btn">🎤 音声入力</button>
+        <span id="memo-state" class="note"></span>
+      </div>
+      <p id="speech-note" class="note">音声入力を使うと、話した声はブラウザの提供元（Chrome なら Google）のサーバーに送られて文字に変換されます。録音・メモ・添付はどこにも送りません。録音中・再生中は使えません。</p>
+    </section>
+
+    <!-- 添付 -->
+    <section class="panel" aria-labelledby="attach-title">
+      <h2 id="attach-title">写真・動画</h2>
+      <div class="row wrap">
+        <label class="btn file-btn">📷 写真を撮る
+          <input type="file" id="add-photo" accept="image/*" capture="environment">
+        </label>
+        <label class="btn file-btn">🎥 動画を撮る
+          <input type="file" id="add-video" accept="video/*" capture="environment">
+        </label>
+        <label class="btn file-btn">📁 ファイルから選ぶ
+          <input type="file" id="add-file" accept="image/*,video/*" multiple>
+        </label>
+      </div>
+      <ul id="attachments" class="attachments"></ul>
+      <p id="attach-empty" class="note">まだ添付がありません</p>
+    </section>
+
+    <!-- 書き出し -->
+    <section class="panel" aria-labelledby="export-title">
+      <h2 id="export-title">書き出し</h2>
+      <button type="button" id="export" class="btn">💾 WAV で書き出す</button>
+      <p class="note">「再生する」が ON のトラックを、音量とズレ補正を反映して混ぜ、WAV（16bit・ステレオ）でダウンロードします。データはこのブラウザの中にしかないので、大事なテイクは書き出しておいてください。</p>
+    </section>
+  </main>
+</body>
+</html>
